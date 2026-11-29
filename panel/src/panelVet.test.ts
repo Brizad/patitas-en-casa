@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import type { ReporteEnCola } from "./api";
+import {
+  Semana, barrasSemana, esperaCorta, fechaDeHoy, filtrarCola, momentoCorto, nombreCorto, resumenCola, textoMinutos,
+  tituloEvento,
+} from "./panelVet";
+
+// Domingo 29 de noviembre de 2026, 3:00 p. m. en Colombia.
+const AHORA = Date.parse("2026-11-29T20:00:00Z");
+const caso = (codigo: string, extra: Partial<ReporteEnCola> = {}): ReporteEnCola => ({
+  codigo, prioridad: "alta", estado: "pendiente", confianza: 0.7, evidencias: [], version_modelo: null,
+  posibles_duplicados: [], descripcion: "Perro herido en la vía", creado_en: "2026-11-29T19:00:00Z",
+  video_segundos: null, nivel: "alta", atrasado: false, especie: "perro", estado_animal: null, foto: null,
+  ubicacion: { latitud: null, longitud: null, direccion: null, comuna: null }, ...extra });
+
+describe("panel del veterinario (#522)", () => {
+  it("las tarjetas de arriba cuentan la cola real", () => {
+    const cola = [
+      caso("A", { nivel: "urgente" }),
+      caso("B", { creado_en: "2026-11-28T12:00:00Z" }), // ayer
+      caso("C", { nivel: "urgente", atrasado: true, creado_en: "2026-11-20T12:00:00Z" }),
+    ];
+    expect(resumenCola(cola, AHORA)).toEqual({ porRevisar: 2, nuevosHoy: 1, criticos: 1, atrasados: 1 });
+    expect(resumenCola([], AHORA)).toEqual({ porRevisar: 0, nuevosHoy: 0, criticos: 0, atrasados: 0 });
+  });
+
+  it("el buscador encuentra por código o barrio, sin importar tildes ni mayúsculas", () => {
+    const cola = [caso("35RU6CG0", { ubicacion: { latitud: null, longitud: null, direccion: "Calle 10, Atalaya", comuna: 5 } }),
+      caso("V4QFW451")];
+    expect(filtrarCola(cola, "35ru").map((r) => r.codigo)).toEqual(["35RU6CG0"]);
+    expect(filtrarCola(cola, "comuna 5").map((r) => r.codigo)).toEqual(["35RU6CG0"]);
+    expect(filtrarCola(cola, "ATALAYÁ").map((r) => r.codigo)).toEqual(["35RU6CG0"]);
+    expect(filtrarCola(cola, "  ")).toHaveLength(2);
+    expect(filtrarCola(cola, "caobos")).toEqual([]);
+  });
+
+  it("fecha, saludo y tiempos con su formato", () => {
+    expect(fechaDeHoy(AHORA)).toBe("Domingo 29 de noviembre");
+    expect(nombreCorto("Ana Pérez")).toBe("Ana");
+    expect(nombreCorto("Dra. Ana Pérez")).toBe("Dra. Ana");
+    expect(esperaCorta("2026-11-29T19:48:00Z", AHORA)).toBe("12 min");
+    expect(momentoCorto("2026-11-29T14:41:00Z", AHORA)).toMatch(/^hoy · 9:41\sa\.\s?m\.$/);
+    expect(momentoCorto("2026-11-27T14:41:00Z", AHORA)).toMatch(/^27 nov · 9:41/);
+    expect(esperaCorta("2026-11-29T13:00:00Z", AHORA)).toBe("7 h");
+    expect(esperaCorta("2026-11-26T20:00:00Z", AHORA)).toBe("3 d");
+    expect([textoMinutos(null), textoMinutos(18), textoMinutos(80), textoMinutos(120)])
+      .toEqual(["—", "18 min", "1 h 20 min", "2 h"]);
+  });
+
+  it("la semana: de lunes a domingo, hoy marcado y los días que no han llegado sin número", () => {
+    const s: Semana = { hoy: "2026-11-27", total: 9, revisados_hoy: 4, tiempo_medio_minutos: 18,
+      dias: ["23", "24", "25", "26", "27", "28", "29"].map((d, i) => ({ fecha: `2026-11-${d}`, revisados: [3, 0, 2, 0, 4, 0, 0][i] })) };
+    const barras = barrasSemana(s);
+    expect(barras.map((b) => b.dia)).toEqual(["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]);
+    expect(barras.filter((b) => b.hoy).map((b) => b.dia)).toEqual(["Vie"]);
+    expect(barras.filter((b) => b.futuro).map((b) => b.dia)).toEqual(["Sáb", "Dom"]);
+    expect(barras[4].alto).toBe(92); // el día con más
+    expect(barras[1].alto).toBe(6); // cero: un mínimo para que se vea la barra
+    expect(barras.reduce((n, b) => n + b.valor, 0)).toBe(s.total); // coincide con el total
+  });
+
+  it("el informe dice cuántas fotos trae, solo si las trae", () => {
+    const e = { tipo: "informe" as const, codigo: "X", fecha: "", detalle: "Andrés", fotos: 2 };
+    expect(tituloEvento(e)).toBe("Informe con 2 fotos");
+    expect(tituloEvento({ ...e, fotos: 0 })).toBe("Informe de rescate");
+  });
+});
