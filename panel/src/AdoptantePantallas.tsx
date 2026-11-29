@@ -2,11 +2,13 @@
 // con cada toque vienen de Adoptante.tsx (el flujo puro está en flujoAdopcion.ts).
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import type { AnimalPublicado, MiSolicitud, Recomendado } from "./apiAdopcion";
+import CancelarSolicitud from "./CancelarSolicitud";
 import Cargando from "./Cargando";
+import { EtiquetaProceso } from "./CartaAnimal";
 import Lottie from "./Lottie";
 import { PREGUNTAS, Respuestas, opcionElegida } from "./encuesta";
 import {
-  ESTADO_SOLICITUD, Filtro, abierta, convivencia, especieTexto, estadisticas, fondoDe, hoyYAdulto,
+  ESTADO_SOLICITUD, Filtro, abierta, convivencia, especieTexto, estadisticas, etiquetaProceso, fondoDe, hoyYAdulto,
   insignias, mejores, pasosSolicitud, razonCorta, resumenCorto, solicitudDe,
 } from "./flujoAdopcion";
 import { ICONOS } from "./iconosAdopcion";
@@ -171,8 +173,8 @@ export function Encuesta({ paso, respuestas, catalogo, alResponder, alAtras }: {
 
 // ---------- 3 · ¡Ellos combinan contigo! ----------
 
-export function Combinan({ recomendados, respuestas, cargando, ocultos, total, alVer, alVerTodos, alRepetir }: {
-  recomendados: Recomendado[] | null; respuestas: Respuestas; cargando: boolean; ocultos: number;
+export function Combinan({ recomendados, respuestas, cargando, ocultos, total, mias = [], alVer, alVerTodos, alRepetir }: {
+  recomendados: Recomendado[] | null; respuestas: Respuestas; cargando: boolean; ocultos: number; mias?: MiSolicitud[];
   total: number; alVer: (a: Recomendado) => void; alVerTodos: () => void; alRepetir: () => void;
 }) {
   const { lista, ajustado } = mejores(recomendados ?? [], respuestas);
@@ -195,6 +197,7 @@ export function Combinan({ recomendados, respuestas, cargando, ocultos, total, a
                   <span className="h">{a.nombre}</span>
                   {k === 0 && <span className="mejor-insignia">Mejor match</span>}
                 </span>
+                {etiquetaProceso(a, mias) && <EtiquetaProceso texto={etiquetaProceso(a, mias)!} />}
                 <span className="mejor-resumen">{resumenCorto(a)}</span>
                 <span className="mejor-razon">{razonCorta(a)}</span>
                 <span className="mejor-barra">
@@ -264,6 +267,7 @@ export function Elegir({ lista, animal, filtro, conteo, ocultos, cargando, conPe
           <button className="adop-redondo flecha flecha--der hundible" aria-label="Siguiente"
             onClick={() => alMover(1)} disabled={lista.length < 2}><Icono d={FLECHA.der} /></button>
           <span className="tarjeta-especie">{especieTexto(animal.especie)}</span>
+          {etiquetaProceso(animal, mias) && <EtiquetaProceso texto={etiquetaProceso(animal, mias)!} />}
         </div>
         <div className="elegir-info" aria-live="polite">
           <div className="solo-pc elegir-nombre">
@@ -332,12 +336,13 @@ export function HoyYAdulto({ a }: { a: AnimalPublicado }) {
 
 // ---------- 5 · ¡Lo elegiste! ----------
 
-export function Listo({ animal, solicitud, recien, alDescargar, alInicio, alSolicitudes }: {
+export function Listo({ animal, solicitud, recien, alDescargar, alInicio, alSolicitudes, alCancelar, alVerOtros }: {
   animal: AnimalPublicado; solicitud?: MiSolicitud; recien: boolean;
   alDescargar: (id: number) => void; alInicio: () => void; alSolicitudes: () => void;
+  alCancelar: (id: number, motivo: string) => Promise<void>; alVerOtros: () => void;
 }) {
   const estado = solicitud?.estado ?? "pendiente";
-  const festeja = estado !== "rechazada" && estado !== "devuelta";
+  const festeja = !["rechazada", "devuelta", "cancelada"].includes(estado);
   return (
     <div className="listo">
       {recien && festeja && <Confeti />}
@@ -357,7 +362,7 @@ export function Listo({ animal, solicitud, recien, alDescargar, alInicio, alSoli
           : "Así va tu solicitud."}
       </p>
       <ol className="pasos">
-        {pasosSolicitud(estado).map((p, n) => (
+        {pasosSolicitud(estado, solicitud?.otro_hogar).map((p, n) => (
           <li key={p.titulo} className={`paso paso--${p.estado}`}>
             <span className="h paso-numero">{p.estado === "hecho" ? "✓" : n + 1}</span>
             <span><strong>{p.titulo}</strong><span>{p.detalle}</span></span>
@@ -368,20 +373,36 @@ export function Listo({ animal, solicitud, recien, alDescargar, alInicio, alSoli
           <span className="h">Descargar compromiso (PDF)</span>
           <span className="adop-boton-punta"><Icono d="M12 4v11M7 10l5 5 5-5M5 20h14" /></span>
         </button>)}
+      {solicitud && <Cierre s={solicitud} nombre={animal.nombre} alVerOtros={alVerOtros} />}
       <div className="listo-pie">
         <button className="adop-boton adop-boton--claro" onClick={alSolicitudes}><span className="h">Mis solicitudes</span></button>
+        {solicitud && abierta(solicitud) && (
+          <CancelarSolicitud nombre={animal.nombre} alConfirmar={(m) => alCancelar(solicitud.id, m)} />)}
         <button className="adop-enlace" onClick={alInicio}>Volver al inicio</button>
       </div>
     </div>
   );
 }
 
+/** #520: por qué se cerró, solo si lo sabemos: su propio motivo al cancelar, o que otra familia
+ *  fue aprobada (con la invitación a ver otros compañeros). Los motivos del refugio no se muestran. */
+function Cierre({ s, nombre, alVerOtros }: { s: MiSolicitud; nombre: string; alVerOtros: () => void }) {
+  if (s.estado === "cancelada" && s.motivo) return <span className="cierre">Tu motivo: «{s.motivo}»</span>;
+  if (s.estado !== "rechazada" || !s.otro_hogar) return null;
+  return (
+    <span className="cierre cierre--hogar">
+      <span>{nombre} ya encontró hogar con otra familia. Gracias por querer adoptar: hay más compañeros
+        esperándote.</span>
+      <button className="adop-enlace" onClick={alVerOtros}>Ver otros compañeros</button>
+    </span>);
+}
+
 // ---------- Mis solicitudes ----------
 
-export function MisSolicitudes({ mias, animalDe, alVer, alDescargar, alAtras, alVerTodos }: {
+export function MisSolicitudes({ mias, animalDe, alVer, alDescargar, alAtras, alVerTodos, alCancelar, alVerOtros }: {
   mias: MiSolicitud[]; animalDe: (id: number) => AnimalPublicado;
   alVer: (s: MiSolicitud) => void; alDescargar: (id: number) => void; alAtras: () => void;
-  alVerTodos: () => void;
+  alVerTodos: () => void; alCancelar: (id: number, motivo: string) => Promise<void>; alVerOtros: () => void;
 }) {
   const orden = [...mias].sort((x, y) => y.creada_en.localeCompare(x.creada_en));
   return (
@@ -404,12 +425,15 @@ export function MisSolicitudes({ mias, animalDe, alVer, alDescargar, alAtras, al
               <span className="solicitud-datos">
                 <span className="h">{a.nombre}</span>
                 <span className={`estado estado--${s.estado}`}>{ESTADO_SOLICITUD[s.estado] ?? s.estado}</span>
+                <Cierre s={s} nombre={a.nombre} alVerOtros={alVerOtros} />
               </span>
               <span className="solicitud-acciones">
                 <button className="adop-boton adop-boton--claro adop-boton--chico" onClick={() => alVer(s)}>Ver pasos</button>
                 {s.estado === "aprobada" && (
                   <button className="adop-boton adop-boton--chico" onClick={() => alDescargar(s.id)}>
                     Descargar compromiso (PDF)</button>)}
+                {abierta(s) && (
+                  <CancelarSolicitud chico nombre={a.nombre} alConfirmar={(m) => alCancelar(s.id, m)} />)}
               </span>
             </li>);
         })}

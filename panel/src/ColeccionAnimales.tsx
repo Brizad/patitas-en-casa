@@ -2,12 +2,13 @@
 // contador real del servidor (GET /adopciones/coleccion). Los adoptados son solo los que tienen la
 // adopción aprobada (máx. 8, los más recientes): en gris, con su sello y sin botón.
 import { useState } from "react";
-import type { AnimalPublicado, Coleccion } from "./apiAdopcion";
+import type { AnimalPublicado, Coleccion, MiSolicitud } from "./apiAdopcion";
 import CartaAnimal from "./CartaAnimal";
 import { FiltroColeccion, coleccionNumerada, filtrarColeccion, filtrosColeccion } from "./datosCarta";
+import { etiquetaProceso } from "./flujoAdopcion";
 
-export default function ColeccionAnimales({ disponibles, coleccion, abribles, alVer }: {
-  disponibles: AnimalPublicado[]; coleccion: Coleccion | null;
+export default function ColeccionAnimales({ disponibles, coleccion, abribles, mias = [], alVer }: {
+  disponibles: AnimalPublicado[]; coleccion: Coleccion | null; mias?: MiSolicitud[];
   /** Los que «Elige» puede abrir (con perfil, los compatibles; RN-05). */
   abribles: AnimalPublicado[]; alVer: (a: AnimalPublicado) => void;
 }) {
@@ -30,7 +31,7 @@ export default function ColeccionAnimales({ disponibles, coleccion, abribles, al
       <ul className="album">
         {visibles.map(({ a, numero, adoptado }) => (
           <li key={a.animal_id}>
-            <CartaAnimal a={a} mini numero={numero} adoptado={adoptado}>
+            <CartaAnimal a={a} mini numero={numero} adoptado={adoptado} etiqueta={etiquetaProceso(a, mias)}>
               {!adoptado && abribles.some((x) => x.animal_id === a.animal_id) && (
                 <button className="carta-boton carta-boton--suave h" onClick={() => alVer(a)}>Conocer a {a.nombre}</button>)}
             </CartaAnimal>

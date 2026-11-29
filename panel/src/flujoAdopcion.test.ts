@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { AnimalPublicado, Perfil, Recomendado } from "./apiAdopcion";
+import type { AnimalPublicado, MiSolicitud, Perfil, Recomendado } from "./apiAdopcion";
 import { PREGUNTAS } from "./encuesta";
 import {
-  EstadoFlujo, INICIAL, actual, contar, edadTexto, estadisticas, filtrar, flujo, hoyYAdulto, insignias, convivencia,
+  EstadoFlujo, INICIAL, actual, contar, edadTexto, estadisticas, etiquetaProceso, filtrar, flujo, hoyYAdulto, insignias, convivencia,
   mejores, pasosSolicitud, razonCorta, resumenCorto, solicitudDe,
 } from "./flujoAdopcion";
 
@@ -224,5 +224,34 @@ describe("insignias", () => {
       necesita_patio: true }))).toEqual(["Energía alta", "Convive con niños", "Necesita patio"]);
     expect(insignias(animal(2, "gato", { apto_ninos: false, apto_otros_animales: true })))
       .toEqual(["Energía media", "Convive con otros animales", "Sin patio está bien"]);
+  });
+});
+
+describe("#520: cancelar y «En proceso de adopción»", () => {
+  const mia = (estado: string, extra: Partial<MiSolicitud> = {}): MiSolicitud => ({
+    id: 1, animal_id: 1, estado, creada_en: "2026-11-29T10:00:00+00:00", ...extra });
+
+  it("la etiqueta: «Ya lo solicitaste» si la suya sigue abierta, «En proceso» si es de otro", () => {
+    expect(etiquetaProceso(animal(1, "gato"))).toBeNull();
+    expect(etiquetaProceso(animal(1, "gato", { en_proceso: true }))).toBe("En proceso de adopción");
+    for (const estado of ["pendiente", "visita"]) {
+      expect(etiquetaProceso(animal(1, "gato", { en_proceso: true }), [mia(estado)])).toBe("Ya lo solicitaste");
+    }
+    // Cancelada: ya no es suya; si nadie más la tiene abierta, la etiqueta desaparece.
+    expect(etiquetaProceso(animal(1, "gato", { en_proceso: false }), [mia("cancelada")])).toBeNull();
+    expect(etiquetaProceso(animal(1, "gato", { en_proceso: true }), [mia("cancelada")])).toBe("En proceso de adopción");
+  });
+
+  it("los pasos de una cancelada y de una cerrada porque otra familia fue aprobada", () => {
+    const [, cancelada] = pasosSolicitud("cancelada");
+    expect([cancelada.titulo, cancelada.estado]).toEqual(["Cancelaste la solicitud", "no"]);
+    expect(pasosSolicitud("rechazada", true)[1].titulo).toBe("Encontró hogar con otra familia");
+    expect(pasosSolicitud("rechazada")[1].titulo).toBe("El refugio no la aprobó");
+  });
+
+  it("después de cancelar puede volver a solicitar: la abierta nueva gana a la cancelada", () => {
+    const vieja = mia("cancelada", { id: 1 });
+    const nueva = mia("pendiente", { id: 2, creada_en: "2026-11-29T12:00:00+00:00" });
+    expect(solicitudDe([vieja, nueva], 1)?.id).toBe(2);
   });
 });

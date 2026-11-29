@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { AnimalPublicado, Recomendado } from "./apiAdopcion";
 import { Barra, HoyYAdulto } from "./AdoptantePantallas";
 import { convivenciaIconos, estadisticas, finDeFila, insignias, resumenCorto } from "./flujoAdopcion";
+import { EtiquetaProceso } from "./CartaAnimal";
 import { Corazon, FotoAnimal, Huella, Icono } from "./Ilustraciones";
 import { Sonido, leerPreferencias, sonidoDeEspecie } from "./sonido";
 
@@ -60,6 +61,7 @@ export default function CatalogoEnFilas({ animales, alElegir, alVerEnElegir }: {
             aria-expanded={abierto === a.animal_id} aria-controls="detalle-animal" onClick={() => tocar(a)}>
             <FotoAnimal a={a} className="acceso-foto" />
             <span className="h acceso-nombre">{a.nombre}</span>
+            {a.en_proceso && <EtiquetaProceso texto="En proceso de adopción" />}
           </button>
         </li>,
         k === fin && (
