@@ -32,6 +32,7 @@ from app.reportes.duplicados import posibles_duplicados
 from app.rescates.servicio import (
     PRIORIDADES_DE_RESCATE,
 )
+from app.triaje import panel
 from app.triaje.servicio import ordenar_cola
 
 
@@ -159,6 +160,37 @@ def _historial(ctx: Contexto, veterinario: Usuario) -> list[dict]:
     return resultado
 
 
+def _semana(ctx: Contexto, veterinario: Usuario) -> dict:
+    """#522: lo que ESTE veterinario revisó cada día de la semana y su tiempo medio."""
+    repositorio = ctx.repositorio
+    decisiones = repositorio.decisiones_de(veterinario.correo)
+    descartes = repositorio.descartes_de(veterinario.correo)
+    reportes_ = repositorio.buscar_varios([x.codigo for x in [*decisiones, *descartes]])
+    return panel.semana(panel.revisiones_de(decisiones, descartes, reportes_), datetime.now(UTC))
+
+
+def _actividad(ctx: Contexto) -> list[dict]:
+    """#522: los últimos eventos reales del refugio (reportes, triaje, rescates e informes)."""
+    ahora, maximo = datetime.now(UTC), panel.EVENTOS_MAXIMOS
+    def recientes(filas, clave):
+        return sorted(filas, key=clave, reverse=True)[:maximo]
+    rescates_ = ctx.repositorio_rescates
+    nuevos = recientes(ctx.repositorio.creados_desde(ahora - timedelta(days=30)),
+                       lambda r: r.creado_en)
+    decisiones = recientes(ctx.repositorio.ultimas_decisiones().values(), lambda d: d.decidido_en)
+    rescates = recientes(rescates_.vigentes(), lambda r: r.actualizado_en)
+    informes = rescates_.informes_recientes(maximo)
+    fotos = {i.codigo: sum(f.origen == "rescate" for f in rescates_.fotos_de(i.codigo))
+             for i in informes}
+    nombres = {}
+    for correo in {x.rescatista for x in [*rescates, *informes]}:
+        usuario = ctx.repositorio_usuarios.buscar_por_correo(correo)
+        nombres[correo] = usuario.nombre if usuario else ""
+    return [{"tipo": e.tipo, "codigo": e.codigo, "fecha": fecha_utc(e.fecha), "detalle": e.detalle,
+             "fotos": e.fotos}
+            for e in panel.actividad(nuevos, decisiones, rescates, informes, fotos, nombres)]
+
+
 def crear_rutas_triaje(ctx: Contexto) -> APIRouter:
     rutas = APIRouter()
     _rutas_de_cola_y_confirmacion(rutas, ctx)
@@ -207,6 +239,19 @@ def _rutas_de_descarte_y_consultas(rutas: APIRouter, ctx: Contexto) -> None:
                  "prioridad_final": d.prioridad_final.value, "justificacion": d.justificacion,
                  "decidido_en": fecha_utc(d.decidido_en), "version_modelo": d.version_modelo}
                 for d in ctx.repositorio.decisiones(codigo.upper())]
+
+    @rutas.get("/veterinario/semana")
+    def semana_del_veterinario(veterinario: Usuario = veterinaria):
+        """#522: «Tu semana»: revisados por día (lunes a domingo, hora de Colombia), total y
+        tiempo medio desde que llega el reporte hasta el triaje. Solo lectura."""
+        return _semana(ctx, veterinario)
+
+    @rutas.get("/veterinario/actividad", dependencies=[veterinaria])
+    def actividad_reciente():
+        """#522: los 6 eventos más recientes (nuevo reporte, triaje, en camino, en el sitio,
+        atendido, informe con fotos). Solo el código, la zona o el nombre de pila del
+        rescatista: nunca descripciones, correos ni teléfonos. Solo lectura."""
+        return _actividad(ctx)
 
     @rutas.get("/veterinario/historial")
     def historial_del_veterinario(veterinario: Usuario = veterinaria):
