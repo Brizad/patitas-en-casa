@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import "./adoptante.css";
 import {
-  AnimalPublicado, Coleccion, MiSolicitud, Perfil, Recomendado, catalogo, coleccion, descargarCompromiso,
+  AnimalPublicado, Coleccion, MiSolicitud, Perfil, Recomendado, cancelarSolicitud, catalogo, coleccion,
+  descargarCompromiso,
   guardarPerfil, miPerfil, misSolicitudes, recomendaciones, solicitar,
 } from "./apiAdopcion";
 import {
@@ -145,6 +146,18 @@ export default function Adoptante({ token, nombre, alSalir }: {
     }
   }
 
+  // #520: cancela, recarga todo (el catálogo quita «En proceso» si era la única) y lo dice.
+  async function cancelar(id: number, motivo: string) {
+    toque("pop");
+    try {
+      await cancelarSolicitud(token, id, motivo);
+      await cargar();
+      setMensaje({ texto: "Cancelaste tu solicitud. Si cambias de idea, puedes volver a solicitarlo.", error: false });
+    } catch (e) {
+      fallo(e);
+    }
+  }
+
   async function descargar(id: number) {
     toque("pop");
     try {
@@ -217,7 +230,7 @@ export default function Adoptante({ token, nombre, alSalir }: {
               <EligeCompanero mejores={tresMejores} mias={datos.mias} enviando={enviando} alEmpezar={empezar}
                 alElegir={(a) => void elegir(a)}
                 alVerSolicitud={(a) => ir("pop", { tipo: "solicitado", animal: a.animal_id, recien: false })} />
-              <ColeccionAnimales disponibles={datos.catalogo} coleccion={datos.coleccion} abribles={fuente}
+              <ColeccionAnimales disponibles={datos.catalogo} coleccion={datos.coleccion} abribles={fuente} mias={datos.mias}
                 alVer={(a) => ir(sonidoDeEspecie(a.especie), { tipo: "ver", animal: a.animal_id })} />
               <CuidadosYPasos />
             </>)} />)}
@@ -232,7 +245,7 @@ export default function Adoptante({ token, nombre, alSalir }: {
             }} />)}
         {s.pantalla === "combinan" && (
           <Combinan recomendados={datos.recomendados} respuestas={s.respuestas}
-            cargando={datos.cargando || s.guardar} ocultos={ocultos} total={fuente.length}
+            cargando={datos.cargando || s.guardar} ocultos={ocultos} total={fuente.length} mias={datos.mias}
             alVer={(a) => ir(sonidoDeEspecie(a.especie), { tipo: "ver", animal: a.animal_id })}
             alVerTodos={() => ir("siguiente", { tipo: "verTodos" })} alRepetir={cambiarRespuestas} />)}
         {s.pantalla === "elegir" && (
@@ -250,7 +263,8 @@ export default function Adoptante({ token, nombre, alSalir }: {
           <Listo animal={animalDe(s.elegido)} solicitud={solicitudDe(datos.mias, s.elegido)}
             recien={s.recien} alDescargar={(id) => void descargar(id)}
             alInicio={() => ir("atras", { tipo: "irA", pantalla: "inicio" })}
-            alSolicitudes={() => ir("pop", { tipo: "irA", pantalla: "solicitudes" })} />)}
+            alSolicitudes={() => ir("pop", { tipo: "irA", pantalla: "solicitudes" })}
+            alCancelar={cancelar} alVerOtros={verCompaneros} />)}
         {s.pantalla === "acompanar" && (
           <Acompanar aceptando={aceptando || datos.cargando || s.guardar} alAceptar={() => void aceptarSeguimiento()}
             alVerSinSolicitar={() => ir("siguiente", { tipo: "verTodos" })}
@@ -263,7 +277,8 @@ export default function Adoptante({ token, nombre, alSalir }: {
           <MisSolicitudes mias={datos.mias} animalDe={animalDe}
             alVer={(x) => ir("pop", { tipo: "solicitado", animal: x.animal_id, recien: false })}
             alDescargar={(id) => void descargar(id)} alAtras={() => ir("atras", { tipo: "atras" })}
-            alVerTodos={() => ir("siguiente", { tipo: "verTodos" })} />)}
+            alVerTodos={() => ir("siguiente", { tipo: "verTodos" })}
+            alCancelar={cancelar} alVerOtros={verCompaneros} />)}
       </main>
     </div>
   );

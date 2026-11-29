@@ -201,7 +201,8 @@ export function insignias(a: AnimalPublicado): string[] {
 
 const ABIERTAS = ["pendiente", "visita"];
 export const ESTADO_SOLICITUD: Record<string, string> = { pendiente: "Pendiente",
-  visita: "Visita pedida", aprobada: "Aprobada", rechazada: "No aprobada", devuelta: "Devuelta" };
+  visita: "Visita pedida", aprobada: "Aprobada", rechazada: "No aprobada", devuelta: "Devuelta",
+  cancelada: "Cancelada por ti" };
 
 /** La solicitud más reciente de este animal (la abierta primero), si hay. */
 export function solicitudDe(mias: MiSolicitud[], animalId: number | null): MiSolicitud | undefined {
@@ -211,11 +212,18 @@ export function solicitudDe(mias: MiSolicitud[], animalId: number | null): MiSol
 }
 export const abierta = (s?: MiSolicitud) => !!s && ABIERTAS.includes(s.estado);
 
+/** #520: la etiqueta de la tarjeta. A quien ya lo pidió, «Ya lo solicitaste»; si alguien más lo
+ *  pidió (solicitud abierta), «En proceso de adopción»; si no, nada. */
+export function etiquetaProceso(a: AnimalPublicado, mias: MiSolicitud[] = []): string | null {
+  if (abierta(solicitudDe(mias, a.animal_id))) return "Ya lo solicitaste";
+  return a.en_proceso ? "En proceso de adopción" : null;
+}
+
 export type EstadoPaso = "hecho" | "ahora" | "luego" | "no";
 export interface Paso { titulo: string; detalle: string; estado: EstadoPaso }
 
 /** Pasos siguientes según el estado real de la solicitud (nunca se promete lo que no pasó). */
-export function pasosSolicitud(estado: string): Paso[] {
+export function pasosSolicitud(estado: string, otroHogar = false): Paso[] {
   const enviada: Paso = { titulo: "Solicitud enviada", detalle: "El refugio ya la tiene", estado: "hecho" };
   const casa = (e: EstadoPaso, detalle: string): Paso => ({ titulo: "¡A casa!", detalle, estado: e });
   switch (estado) {
@@ -228,8 +236,12 @@ export function pasosSolicitud(estado: string): Paso[] {
     case "aprobada": return [enviada,
       { titulo: "¡El refugio la aprobó!", detalle: "Ya revisaron tu hogar", estado: "hecho" },
       casa("ahora", "Descarga el compromiso, imprímelo y fírmalo en el refugio")];
-    case "rechazada": return [enviada,
+    case "rechazada": if (otroHogar) return [enviada,
+      { titulo: "Encontró hogar con otra familia", detalle: "Gracias por querer adoptar: hay más compañeros esperándote", estado: "no" }];
+      return [enviada,
       { titulo: "El refugio no la aprobó", detalle: "Puedes elegir a otro compañero", estado: "no" }];
+    case "cancelada": return [enviada,
+      { titulo: "Cancelaste la solicitud", detalle: "Si cambias de idea, puedes volver a solicitarlo", estado: "no" }];
     default: return [enviada,
       { titulo: ESTADO_SOLICITUD[estado] ?? mayuscula(estado), detalle: "Pregunta en el refugio por los detalles", estado: "no" }];
   }

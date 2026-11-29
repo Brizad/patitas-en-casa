@@ -53,6 +53,8 @@ export default function AdopcionesCoordinador({ token }: { token: string }) {
   // «visita» sigue abierta: el refugio pidió visitar el hogar y aún no decide (RF-27).
   const pendientes = solicitudes.filter((s) => s.estado === "pendiente" || s.estado === "visita");
   const aprobadas = solicitudes.filter((s) => s.estado === "aprobada");
+  // #520: el adoptante la canceló; queda en el historial y ya no se decide.
+  const canceladas = solicitudes.filter((s) => s.estado === "cancelada");
   return (
     <section className="pagina">
       {mensaje && <p className="ds-msg ds-msg--ok" role="status">{mensaje}</p>}
@@ -84,6 +86,16 @@ export default function AdopcionesCoordinador({ token }: { token: string }) {
                   `Devolución de ${s.animal} registrada: volvió al refugio.`)} /></li>))}
         </ul>
       </div>
+      {canceladas.length > 0 && (
+        <div className="ds-tarjeta">
+          <h2>Canceladas por el adoptante ({canceladas.length})</h2>
+          <ul className="lista-simple">
+            {canceladas.map((s) => (
+              <li key={s.id}><b>{s.animal}</b> · {s.adoptante} ·{" "}
+                <span className="ds-insignia">Cancelada por el adoptante</span>
+                {s.razon && <p className="ds-suave">Motivo: «{s.razon}»</p>}</li>))}
+          </ul>
+        </div>)}
       <div className="ds-tarjeta">
         <h2>Jornada de adopción</h2>
         <p className="ds-suave">Propone quién con qué animal para que la compatibilidad total sea la

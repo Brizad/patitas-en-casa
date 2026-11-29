@@ -7,9 +7,11 @@ import { barrasCarta, metaCarta, saludCarta, tipoCarta } from "./datosCarta";
 import { ICONOS } from "./iconosAdopcion";
 import { FotoAnimal, Icono } from "./Ilustraciones";
 
-export default function CartaAnimal({ a, mini = false, estrella = false, numero, adoptado = false, children }: {
+export default function CartaAnimal({ a, mini = false, estrella = false, numero, adoptado = false, etiqueta,
+  children }: {
   a: AnimalPublicado; mini?: boolean; estrella?: boolean; numero?: string; adoptado?: boolean;
-  children?: ReactNode;
+  /** #520: «En proceso de adopción» o «Ya lo solicitaste» (etiquetaProceso). */
+  etiqueta?: string | null; children?: ReactNode;
 }) {
   const tipo = tipoCarta(a);
   const salud = saludCarta(a);
@@ -25,6 +27,7 @@ export default function CartaAnimal({ a, mini = false, estrella = false, numero,
       </div>
       <FotoAnimal a={a} alt={`Foto de ${a.nombre}`} className="carta-foto" />
       {adoptado && <span className="carta-sello h">¡Encontró hogar!</span>}
+      {!adoptado && etiqueta && <EtiquetaProceso texto={etiqueta} />}
       {!mini && <p className="carta-meta">{metaCarta(a)}</p>}
       {barrasCarta(a).length > 0 && (
         <ul className="carta-barras">
@@ -46,4 +49,10 @@ export default function CartaAnimal({ a, mini = false, estrella = false, numero,
       {children}
     </article>
   );
+}
+
+/** #520: pastilla lila de la tarjeta («Ya lo solicitaste» va en lila fuerte). */
+export function EtiquetaProceso({ texto }: { texto: string }) {
+  return <span className={`etiqueta-proceso${texto === "Ya lo solicitaste" ? " etiqueta-proceso--mia" : ""}`}>
+    {texto}</span>;
 }

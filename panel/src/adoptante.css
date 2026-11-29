@@ -488,3 +488,32 @@
   .ini-acciones { margin-top: 22px; }
   .ini-texto { order: 0; } .collage { order: 1; }
 }
+
+/* ---------- #520: «En proceso de adopción», cancelar solicitud y por qué se cerró ---------- */
+.etiqueta-proceso { display: inline-flex; align-self: flex-start; align-items: center; gap: 5px; margin-top: 6px;
+  padding: 3px 10px; background: var(--lila); border: 2px solid var(--tinta); border-radius: 999px;
+  font-size: 12px; font-weight: 800; line-height: 1.2; color: var(--tinta); }
+.etiqueta-proceso::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--morado); }
+.etiqueta-proceso--mia { background: var(--morado); color: #FFFFFF; }
+.etiqueta-proceso--mia::before { background: #FFFFFF; }
+.tarjeta-grande .etiqueta-proceso { position: absolute; left: 12px; top: 12px; margin: 0; z-index: 1; }
+.acceso-animal .etiqueta-proceso { align-self: center; margin-top: 0; }
+.estado--cancelada { background: var(--riel); }
+.cierre { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; font-size: 14px;
+  color: var(--suave); }
+.cierre--hogar { padding: 8px 12px; background: var(--lila); border: 2px solid var(--tinta); border-radius: 16px;
+  color: var(--tinta); font-weight: 700; }
+.listo .cierre { max-width: 460px; margin: 0 auto 14px; text-align: left; }
+.ds .adop .adop-boton--cancelar { --sc: var(--suave); color: var(--suave); border-color: var(--suave); }
+.dialogo-fondo { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
+  background: rgba(43, 35, 64, .45); }
+.dialogo { width: min(440px, 100%); padding: 22px; background: var(--crema); border: 3px solid var(--tinta);
+  border-radius: 26px; box-shadow: 6px 6px 0 var(--tinta); text-align: left; }
+.ds .adop .dialogo-titulo { font-size: 28px; }
+.dialogo-texto { margin: 8px 0 14px; color: var(--suave); font-size: 16px; }
+.dialogo-campo { display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 14px; }
+.dialogo-campo textarea { padding: 10px 12px; border: 2.5px solid var(--tinta); border-radius: 16px;
+  background: #FFFFFF; font: inherit; font-weight: 500; resize: vertical; }
+.dialogo-cuenta { display: block; text-align: right; font-size: 12px; color: var(--suave); margin-top: 2px; }
+.dialogo-acciones { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.ds .adop .dialogo-acciones .adop-boton { justify-content: center; }

@@ -4,7 +4,7 @@
 import type { MiSolicitud, Recomendado } from "./apiAdopcion";
 import CartaAnimal from "./CartaAnimal";
 import { trio } from "./datosCarta";
-import { abierta, solicitudDe } from "./flujoAdopcion";
+import { abierta, etiquetaProceso, solicitudDe } from "./flujoAdopcion";
 import { Huella } from "./Ilustraciones";
 
 export default function EligeCompanero({ mejores, mias, enviando, alElegir, alVerSolicitud, alEmpezar }: {
@@ -26,7 +26,7 @@ export default function EligeCompanero({ mejores, mias, enviando, alElegir, alVe
           {trio(mejores).map((a) => {
             const suya = solicitudDe(mias, a.animal_id);
             return (
-              <CartaAnimal key={a.animal_id} a={a} estrella={a === mejores[0]}>
+              <CartaAnimal key={a.animal_id} a={a} estrella={a === mejores[0]} etiqueta={etiquetaProceso(a, mias)}>
                 {abierta(suya)
                   ? <button className="carta-boton h" onClick={() => alVerSolicitud(a)}>Ver mi solicitud</button>
                   : <button className="carta-boton h" disabled={enviando} onClick={() => alElegir(a)}>

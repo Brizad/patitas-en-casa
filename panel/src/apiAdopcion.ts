@@ -17,6 +17,7 @@ export interface AnimalPublicado {
   peso_adulto_kg?: number | null;
   // #508: perfil de adopción calculado por el servidor (sin dato: null o lista vacía).
   estadisticas?: Estadisticas; tipo?: Tipo | null; habilidades?: string[]; salud?: Salud;
+  en_proceso?: boolean; // #520: tiene al menos una solicitud abierta (pendiente o con visita)
 }
 /** #508: GET /adopciones/coleccion. Los adoptados traen la fecha en que se aprobó. */
 export interface Coleccion {
@@ -32,6 +33,8 @@ export type Recomendado = AnimalPublicado & Compatibilidad;
 export interface MiSolicitud {
   id: number; animal_id: number; estado: string; creada_en: string;
   nombre?: string | null; especie?: string | null; // #420: siguen aunque el animal ya no esté publicado
+  motivo?: string | null; // #520: el suyo, si la canceló
+  otro_hogar?: boolean; // #520: se cerró porque el refugio aprobó otra solicitud por ese animal
 }
 
 export const PERFIL_VACIO: Perfil = {
@@ -66,6 +69,9 @@ export const recomendaciones = (t: string) =>
   pedir<Recomendado[]>("/adopciones/recomendaciones", {}, t);
 export const solicitar = (t: string, animal_id: number, mensaje: string) =>
   pedir("/adopciones/solicitudes", json("POST", { animal_id, mensaje }), t);
+/** #520: solo la suya y solo abierta (si no, 403 o 409). El motivo es opcional (máx. 300). */
+export const cancelarSolicitud = (t: string, id: number, motivo: string) =>
+  pedir(`/adopciones/solicitudes/${id}/cancelacion`, json("POST", { motivo: motivo || null }), t);
 export const misSolicitudes = (t: string) =>
   pedir<MiSolicitud[]>("/adopciones/solicitudes/mias", {}, t);
 
