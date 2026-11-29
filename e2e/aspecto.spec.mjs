@@ -16,6 +16,9 @@ const ANCHOS = [360, 1440];
 test.skip(process.platform !== "linux", "Las capturas base son de Linux (CI); ver docs/aprende/e2e.md");
 
 async function comparar(page, nombre, mascaras = []) {
+  // #522: el ratón se queda donde estaba «Entrar»; si cae sobre una tarjeta, la captura sale con su
+  // :hover y depende de dónde esté ese botón. Se lleva a la esquina antes de comparar.
+  await page.mouse.move(0, 0);
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(`${nombre}.png`, {
