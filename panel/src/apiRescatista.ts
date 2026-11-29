@@ -18,6 +18,7 @@ export interface EstadoRescatista { disponible: boolean; comunas: number[] }
 
 export interface Oferta {
   codigo: string; prioridad: Prioridad; descripcion: string; comuna: number | null;
+  barrio?: string | null; // #528
   escalado: boolean; esperando_desde: string;
   // #496: nivel, más de 72 h sin rescatista, lo que dice el reporte y punto aproximado (~110 m).
   nivel: "urgente" | "alta" | "normal"; atrasado: boolean; especie: string | null;
@@ -27,7 +28,7 @@ export interface Oferta {
 export interface MiRescate {
   codigo: string; estado: "en_camino" | "en_sitio"; prioridad: Prioridad; descripcion: string;
   ubicacion: { latitud: number | null; longitud: number | null; direccion: string | null;
-               comuna: number | null };
+               comuna: number | null; barrio?: string | null };
 }
 
 export function nombreComunas(comunas: number[]): string {

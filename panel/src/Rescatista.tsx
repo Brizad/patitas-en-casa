@@ -8,14 +8,13 @@ import {
 } from "./bandejas";
 import {
   EstadoRescatista, MiRescate, Oferta, cambiarDisponibilidad,
-  cambiarZona, esCuentaDemo, miEstado, miRescate, nombreComunas, ofertas, paso, simularRecorrido,
+  esCuentaDemo, miEstado, miRescate, ofertas, paso, simularRecorrido,
 } from "./apiRescatista";
 import CompartirUbicacion from "./CompartirUbicacion";
 import InformeRescatista from "./InformeRescatista";
 
 const LLEGADA_M = 100; // #504: «Parece que ya llegaste»
 
-const COMUNAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 type Pestana = "disponibles" | "mio" | "atrasados";
 // #496: el permiso de ubicación se pide una sola vez; la respuesta queda en este navegador.
 const CLAVE_UBICACION = "patitas.rescatista.ubicacion";
@@ -86,13 +85,6 @@ export default function Rescatista({ token, correo = "" }: { token: string; corr
     await recargar();
   }
 
-  function alternarComuna(n: number) {
-    if (!estado) return;
-    const comunas = estado.comunas.includes(n)
-      ? estado.comunas.filter((c) => c !== n) : [...estado.comunas, n];
-    void hacer(() => cambiarZona(token, comunas), `Zona: ${nombreComunas(comunas)}.`);
-  }
-
   const elegir = useCallback((codigo: string) => setElegido(codigo), []);
   const disponibles = ordenarPorCercania(lista.filter((o) => !o.atrasado), yo);
   const atrasados = ordenarPorCercania(lista.filter((o) => o.atrasado), yo);
@@ -110,16 +102,9 @@ export default function Rescatista({ token, correo = "" }: { token: string; corr
               onChange={(e) => void hacer(() => cambiarDisponibilidad(token, e.target.checked),
                 e.target.checked ? "Ahora recibes ofertas." : "Ya no recibes ofertas.")} />
             Disponible para rescates</label>
-          <fieldset>
-            <legend>Zona: {nombreComunas(estado.comunas)}</legend>
-            <p className="ds-suave ayuda-zona">Marca las comunas donde puedes atender; sin marcar, recibes las de toda la ciudad.</p>
-            <div className="comunas">
-              {COMUNAS.map((n) => (
-                <label key={n} className="comuna">
-                  <input type="checkbox" checked={estado.comunas.includes(n)}
-                    onChange={() => alternarComuna(n)} /> {n}</label>))}
-            </div>
-          </fieldset>
+          {/* #528: sin zona por comunas: llegan los casos de toda la ciudad, los cercanos primero. */}
+          <p className="ds-suave ayuda-zona">Recibes los casos de toda la ciudad. Si compartes tu ubicación, los
+            más cercanos van primero.</p>
         </div>)}
       <div className="ds-tarjeta bandeja-rescatista">
         <div className="fila-titulo">
@@ -155,7 +140,7 @@ export default function Rescatista({ token, correo = "" }: { token: string; corr
               <p className="ds-msg aviso-atrasados">Estos casos llevan más de 3 días esperando rescatista.</p>)}
             {estado?.disponible && visibles.length === 0 && (pestana === "disponibles" ? (
               <p className="ds-vacio"><img src="/diseno/ilustraciones/sin-rescates.svg" alt="" width="160" height="120" /><strong>No hay ofertas ahora.</strong>
-                Cuando el veterinario confirme un rescate crítico o alto de tu zona, aparecerá aquí.</p>)
+                Cuando el veterinario confirme un rescate crítico o alto, aparecerá aquí.</p>)
               : <p className="ds-vacio"><strong>No hay casos atrasados.</strong></p>)}
             {visibles.length > 0 && (
               <button className="ver-en-mapa" aria-expanded={mapaAbierto}
@@ -192,10 +177,10 @@ function TarjetaOferta({ o, yo, elegida, puedeAceptar, alElegir, alAceptar }: {
         <span className={`nivel nivel--${o.nivel}`}>{NOMBRE_NIVEL[o.nivel]}</span>
         <b>{textoEspecie(o.especie)}{o.estado_animal ? ` · ${o.estado_animal}` : ""}</b>
         <code>{o.codigo}</code>
-        {o.escalado && <span className="ds-insignia ds-insignia--info">escalado a toda la ciudad</span>}
+        {o.escalado && <span className="ds-insignia ds-insignia--info">sin rescatista: coordinación avisada</span>}
       </p>
       <p className="oferta-datos">
-        <span>{textoZona(o.comuna)}</span>
+        <span>{o.barrio ?? textoZona(o.comuna)}</span>
         <span title={fechaExacta(o.esperando_desde)}>Reportado {haceCuanto(o.esperando_desde)}</span>
         <span className="distancia">{distancia === null ? `Distancia: ${SIN_DATO}` : `A ${textoDistancia(distancia)}`}</span>
       </p>
@@ -230,7 +215,7 @@ function RescateActual({ token, rescate, hacer, demo, simulando, alSimular }: {
       <p><span className={`ds-insignia ds-insignia--${rescate.prioridad}`}>{NOMBRE_PRIORIDAD[rescate.prioridad]}</span>
         {" "}<span className="ds-insignia ds-insignia--info">{rescate.estado === "en_camino" ? "En camino" : "En el sitio"}</span></p>
       <p>{rescate.descripcion}</p>
-      <p>Ubicación: {donde}{u.comuna ? ` (comuna ${u.comuna})` : ""}</p>
+      <p>Ubicación: {donde}{u.barrio ? ` (${u.barrio})` : u.comuna ? ` (comuna ${u.comuna})` : ""}</p>
       <Lugar u={u} />
       {/* #498: solo mientras va en camino; al llegar se desmonta y deja de compartir. */}
       {rescate.estado === "en_camino" && !simulando && (

@@ -32,6 +32,10 @@ describe("panel del veterinario (#522)", () => {
     expect(filtrarCola(cola, "ATALAYÁ").map((r) => r.codigo)).toEqual(["35RU6CG0"]);
     expect(filtrarCola(cola, "  ")).toHaveLength(2);
     expect(filtrarCola(cola, "caobos")).toEqual([]);
+    // #528: los reportes nuevos traen el barrio (sin comuna) y también se encuentran por él.
+    const nuevo = caso("N3W0B4RR", { ubicacion: { latitud: 7.88, longitud: -72.49, direccion: null, comuna: null,
+      barrio: "Los Caobos" } });
+    expect(filtrarCola([...cola, nuevo], "caobos").map((r) => r.codigo)).toEqual(["N3W0B4RR"]);
   });
 
   it("fecha, saludo y tiempos con su formato", () => {

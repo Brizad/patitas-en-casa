@@ -23,6 +23,7 @@ Formato basado en *Keep a Changelog*; versiones según SemVer.
 - «Perfil de adopción» en la ficha del animal del panel (#508, parte 3): coordinador y veterinario eligen las estadísticas de 1 a 5 (o «sin dato») y las habilidades del catálogo; la salud (sí, no o sin dato) solo la edita el veterinario. El tipo lo muestra tal como lo calcula el servidor. Si el animal no está publicado, lo dice.
 
 ### Cambiado
+- Paneles sin comunas (#528, parte 3): la cola del veterinario muestra y busca por el barrio (los reportes viejos, la comuna). El rescatista ya no elige comunas: «Recibes los casos de toda la ciudad. Si compartes tu ubicación, los más cercanos van primero.»; sus ofertas y su rescate en curso muestran el barrio, y un caso escalado dice «sin rescatista: coordinación avisada».
 - Rescatistas sin zona por comunas (#528, decisión del autor): como los reportes nuevos no traen comuna, cada caso crítico o alto se ofrece y se avisa a todos los rescatistas disponibles, y su bandeja los ordena por distancia (haversine, con la ubicación que comparten en el navegador; el servidor no guarda la de los disponibles, #498). El escalamiento a los 15 o 30 minutos avisa solo al coordinador. El correo dice el barrio (o la comuna de los reportes viejos), nunca la dirección.
 
 ### Corregido

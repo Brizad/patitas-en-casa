@@ -23,7 +23,7 @@ export interface ReporteEnCola {
   estado_animal: string | null;
   foto: string | null; // #504: /fotos/{id} (solo con sesión) o null
   ubicacion: { latitud: number | null; longitud: number | null; direccion: string | null;
-               comuna: number | null };
+               comuna: number | null; barrio?: string | null }; // #528: los nuevos traen barrio
 }
 
 export interface RespuestaConfirmacion {

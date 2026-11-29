@@ -30,8 +30,9 @@ export function nombreCorto(nombre: string): string {
   return partes[0].endsWith(".") && partes[1] ? `${partes[0]} ${partes[1]}` : partes[0];
 }
 
-/** Barrio o zona del reporte, si la tiene. */
+/** Barrio o zona del reporte, si la tiene (#528: el barrio; los viejos, la comuna). */
 export function zonaDe(u: ReporteEnCola["ubicacion"]): string | null {
+  if (u.barrio) return u.barrio;
   return u.comuna ? `Comuna ${u.comuna}` : null;
 }
 
