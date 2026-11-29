@@ -21,6 +21,7 @@
 <!-- #430: mapa opcional (Leaflet local + teselas de OpenStreetMap). -->
 <script src="vendor/leaflet/leaflet.js" defer></script>
 <script src="mapa.js" defer></script>
+<script src="barrios.js" defer></script>
 <script src="seguimiento-mapa.js" defer></script>
 <script src="/diseno/animaciones.js" defer></script>
 </head>
@@ -106,38 +107,16 @@
           <p class="ayuda" id="mapa-aviso" role="status" hidden></p>
           <p class="separador" aria-hidden="true"><span></span>o escribe la dirección<span></span></p>
           <label class="etiqueta" for="direccion">Barrio o dirección</label>
-          <input class="campo" id="direccion" name="direccion" maxlength="200" autocomplete="street-address"
-                 aria-describedby="error-ubicacion" placeholder="Ej.: Av. 0 con calle 10, frente al parque">
-          <span class="err-campo" id="error-ubicacion" hidden></span>
-          <p class="etiqueta" id="titulo-comuna">Comuna <span class="mute">(opcional)</span></p>
-          <div class="comunas" role="group" aria-labelledby="titulo-comuna">
-            <button type="button" class="comuna" data-comuna="" aria-pressed="true">No sé</button>
-            <button type="button" class="comuna" data-comuna="1" aria-pressed="false" aria-label="Comuna 1">1</button>
-            <button type="button" class="comuna" data-comuna="2" aria-pressed="false" aria-label="Comuna 2">2</button>
-            <button type="button" class="comuna" data-comuna="3" aria-pressed="false" aria-label="Comuna 3">3</button>
-            <button type="button" class="comuna" data-comuna="4" aria-pressed="false" aria-label="Comuna 4">4</button>
-            <button type="button" class="comuna" data-comuna="5" aria-pressed="false" aria-label="Comuna 5">5</button>
-            <button type="button" class="comuna" data-comuna="6" aria-pressed="false" aria-label="Comuna 6">6</button>
-            <button type="button" class="comuna" data-comuna="7" aria-pressed="false" aria-label="Comuna 7">7</button>
-            <button type="button" class="comuna" data-comuna="8" aria-pressed="false" aria-label="Comuna 8">8</button>
-            <button type="button" class="comuna" data-comuna="9" aria-pressed="false" aria-label="Comuna 9">9</button>
-            <button type="button" class="comuna" data-comuna="10" aria-pressed="false" aria-label="Comuna 10">10</button>
+          <!-- #528: autocompletado de barrios (barrios.js, OpenStreetMap) y de direcciones (Photon). -->
+          <div class="combo">
+            <input class="campo" id="direccion" name="direccion" maxlength="200" autocomplete="off"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias"
+                   aria-describedby="ayuda-barrio error-ubicacion" placeholder="Ej.: Caobos o Av. 0 con calle 10">
+            <ul class="sugerencias" id="sugerencias" role="listbox" aria-label="Barrios y direcciones" hidden></ul>
           </div>
-          <!-- El valor que envía reportar.js; los botones de arriba lo cambian. -->
-          <select id="comuna" name="comuna" hidden>
-            <option value="">No sé</option>
-            <option value="1">Comuna 1</option>
-            <option value="2">Comuna 2</option>
-            <option value="3">Comuna 3</option>
-            <option value="4">Comuna 4</option>
-            <option value="5">Comuna 5</option>
-            <option value="6">Comuna 6</option>
-            <option value="7">Comuna 7</option>
-            <option value="8">Comuna 8</option>
-            <option value="9">Comuna 9</option>
-            <option value="10">Comuna 10</option>
-          </select>
-          <p class="ayuda">Ayuda a avisar primero a los rescatistas de esa zona.</p>
+          <input type="hidden" id="barrio" name="barrio">
+          <p class="ayuda" id="ayuda-barrio">Escribe el barrio o la dirección y lo marcamos en el mapa.</p>
+          <span class="err-campo" id="error-ubicacion" hidden></span>
         </div>
 
         <!-- #125 (RF-03): el video ayuda a ver cómo camina el animal; es opcional. -->
@@ -200,10 +179,10 @@
     </div>
     <!-- Arreglos, parte D: panel derecho solo en computador (foto real, quién revisa y consejos). -->
     <aside class="reportar-ayuda solo-pc" aria-label="Mientras haces el reporte">
-      <div class="ayuda-foto"><img src="/inicio/img/animales/max.jpg" width="600" height="750" loading="lazy" alt="Foto de Max, un perro del refugio que sonríe"></div>
+      <div class="ayuda-foto"><picture><source srcset="fotos/reportar-perrito.webp" type="image/webp"><img src="fotos/reportar-perrito.jpg" width="736" height="1075" loading="lazy" decoding="async" alt="Ilustración de un perrito blanco y negro que sonríe"></picture></div>
       <div class="tarjeta-ayuda tarjeta-ayuda--vet">
         <span class="tarjeta-ayuda-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
-        <p><strong>Un veterinario revisa tu reporte</strong> y confirma la prioridad antes de avisar al rescatista de tu zona.</p>
+        <p><strong>Un veterinario revisa tu reporte</strong> y confirma la prioridad antes de avisar a los rescatistas más cercanos.</p>
       </div>
       <div class="tarjeta-ayuda">
         <h2 class="h">Mientras llega la ayuda</h2>

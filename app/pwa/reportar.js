@@ -20,7 +20,6 @@
   const formulario = $('reporte');
   const descripcion = $('descripcion');
   const direccion = $('direccion');
-  const comuna = $('comuna');
   const botonEnviar = $('enviar');
   const mensaje = $('mensaje-reporte');
   let gps = null;  // { latitud, longitud } cuando el ciudadano comparte su ubicación
@@ -422,7 +421,7 @@
     const datos = { descripcion: descripcion.value.trim() };
     if (direccion.value.trim()) datos.direccion = direccion.value.trim();
     if (gps) { datos.latitud = gps.latitud; datos.longitud = gps.longitud; }
-    if (comuna.value) datos.comuna = Number(comuna.value);
+    if ($('barrio').value) datos.barrio = $('barrio').value;  // #528: ya no se envía la comuna
     if (video) { datos.video_segundos = video.segundos; datos.video_mb = video.mb; }
     // RF-18: el contacto solo viaja si la persona marcó la autorización.
     if ($('contacto').value.trim() && $('autoriza-contacto').checked) {

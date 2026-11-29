@@ -55,7 +55,6 @@ test("el ciudadano reporta desde el teléfono y recibe su código", async ({ pag
   await page.locator("#descripcion").fill(DESCRIPCION);
   await page.getByRole("button", { name: "Siguiente" }).click(); // #428: 4 pasos
   await page.locator("#direccion").fill("Avenida Libertadores con calle 10, Cúcuta");
-  await page.getByRole("button", { name: "Comuna 5" }).click();
   await page.getByRole("button", { name: "Siguiente" }).click();
   await page.getByRole("button", { name: "Saltar este paso" }).click();
   await sinScrollHorizontal(page);

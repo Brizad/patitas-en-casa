@@ -73,17 +73,20 @@ def test_la_api_no_lleva_la_politica_de_la_pwa(c):
 
 
 def test_la_pwa_no_carga_recursos_externos():
-    """Solo local (#47) y abre sin señal: nada de fuentes o CDN de terceros. La única excepción
-    (#430) son las teselas del mapa de OpenStreetMap y el enlace de su atribución."""
+    """Solo local (#47) y abre sin señal: nada de fuentes o CDN de terceros. Las excepciones son
+    las teselas del mapa de OpenStreetMap y el enlace de su atribución (#430) y la búsqueda de
+    direcciones en Photon, limitada a Cúcuta y su área (#528)."""
     permitidas = {"https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-                  "https://www.openstreetmap.org/copyright"}
+                  "https://www.openstreetmap.org/copyright",
+                  "https://photon.komoot.io/api/?lang=default&limit=5&bbox=-72.62,7.72,-72.38,8.30&q=",
+                  "http://www.w3.org/2000/svg"}  # el espacio de nombres del SVG: no se descarga
     for archivo in CARPETA_PWA.iterdir():
         if archivo.suffix in {".html", ".css", ".js", ".webmanifest"}:
             texto = archivo.read_text(encoding="utf-8")
             urls = set(re.findall(r"https?://[^\s'\"]+", texto))
             assert urls <= permitidas, archivo.name
             if urls:
-                assert archivo.name == "mapa.js"
+                assert archivo.name in {"mapa.js", "barrios.js"}, archivo.name
 
 
 def test_el_javascript_no_inserta_datos_como_html():
@@ -108,16 +111,19 @@ def test_la_pwa_sirve_el_formulario_de_reporte(c):
     assert 'id="reporte"' in html
     assert 'id="descripcion"' in html and 'minlength="20"' in html  # RN-01
     assert 'id="direccion"' in html and 'id="usar-gps"' in html
-    assert 'id="comuna"' in html
+    assert 'id="comuna"' not in html  # #528: sin comunas
     assert "TU CÓDIGO DE SEGUIMIENTO" in html
     assert 'src="reportar.js"' in html
 
 
-def test_la_comuna_ofrece_solo_las_10_de_cucuta(c):
+def test_528_barrio_o_direccion_es_un_combobox_accesible_con_su_ayuda(c):
     html = c.get("/app/").text
-    lista = html.split('id="comuna"')[1].split("</select>")[0]
-    opciones = re.findall(r'<option value="(\d*)"', lista)
-    assert opciones == [""] + [str(n) for n in range(1, 11)]
+    assert re.search(r'<input class="campo" id="direccion"[^>]*role="combobox"[^>]*'
+                     r'aria-controls="sugerencias"', html)
+    assert '<ul class="sugerencias" id="sugerencias" role="listbox"' in html
+    assert '<input type="hidden" id="barrio" name="barrio">' in html
+    assert "Escribe el barrio o la dirección y lo marcamos en el mapa." in html
+    assert 'src="barrios.js"' in html and "comuna" not in html.lower()
 
 
 def test_el_html_no_usa_estilos_ni_scripts_en_linea(c):
@@ -158,7 +164,8 @@ def test_video_opcional_en_el_formulario_y_blob_solo_local():
     politica = respuesta.headers["Content-Security-Policy"]
     assert "img-src 'self' blob:" in politica and "media-src blob:" in politica
     # #430: lo único de fuera son las teselas del mapa, solo como imágenes.
-    assert re.findall(r"https?://[^\s;]+", politica) == ["https://tile.openstreetmap.org"]
+    assert re.findall(r"https?://[^\s;]+", politica) == ["https://tile.openstreetmap.org",
+                                                         "https://photon.komoot.io"]  # #528
 
 
 # --- #168: sistema de diseño compartido ------------------------------------------------
@@ -260,7 +267,9 @@ def test_si_el_servidor_tarda_la_pwa_dice_que_esta_despertando():
 
 
 def test_el_service_worker_cambia_de_version_para_que_llegue_la_pantalla_nueva():
-    assert "patitas-pwa-v23" in (CARPETA_PWA / "sw.js").read_text(encoding="utf-8")  # #506
+    sw = (CARPETA_PWA / "sw.js").read_text(encoding="utf-8")
+    assert "patitas-pwa-v24" in sw  # #528
+    assert "'barrios.js', 'barrios.json'" in sw  # sin señal también sugiere barrios
 
 
 
@@ -295,10 +304,19 @@ def test_pasos_valida_con_las_mismas_reglas_y_no_cambia_el_envio():
     assert "fetch(" not in pasos  # el envío sigue solo en reportar.js (cola, piloto, video)
 
 
-def test_comunas_como_botones_que_cambian_el_valor_que_se_envia(c):
-    html = c.get("/app/").text
-    assert html.count('class="comuna" data-comuna=') == 11
-    assert re.search(r'<select id="comuna" name="comuna" hidden>', html)
+def test_528_el_autocompletado_no_inserta_html_y_envia_el_barrio_no_la_comuna():
+    js = (CARPETA_PWA / "barrios.js").read_text(encoding="utf-8")
+    assert "innerHTML" not in js and "textContent" in js
+    assert "aria-activedescendant" in js and "'Escape'" in js and "'ArrowDown'" in js
+    assert "ESPERA_MS = 600" in js and "CERCA_M = 1000" in js and "MAXIMO = 6" in js
+    reportar = (CARPETA_PWA / "reportar.js").read_text(encoding="utf-8")
+    assert "datos.barrio = $('barrio').value" in reportar and "datos.comuna" not in reportar
+    datos = json.loads((CARPETA_PWA / "barrios.json").read_text(encoding="utf-8"))
+    assert datos["atribucion"] == "© OpenStreetMap contributors, ODbL"
+    assert len(datos["barrios"]) > 100
+    for b in datos["barrios"]:  # tal como vienen de OSM, dentro del área metropolitana
+        assert b["n"] and b["m"] in {"Cúcuta", "Villa del Rosario", "Los Patios", "El Zulia"}
+        assert 7.7 < b["lat"] < 8.3 and -72.7 < b["lon"] < -72.3
 
 
 def test_gracias_con_codigo_grande_copiar_y_sello(c):
@@ -336,7 +354,7 @@ def test_un_solo_inicio_la_app_abre_en_reportar_y_la_consulta_sin_prioridad(c):
     assert 'href="#inicio"' not in html
     app = (CARPETA_PWA / "app.js").read_text(encoding="utf-8")
     assert "mostrarPantalla('inicio')" not in app and "fotosDeLaPortada" not in app
-    assert '<img src="/inicio/img/animales/max.jpg"' in html  # foto fija, sin el catálogo
+    assert '<img src="fotos/reportar-perrito.jpg"' in html  # #528: foto fija, sin el catálogo
     estado = _seccion(html, "pantalla-estado").lower()
     assert "prioridad" not in estado  # RN-14: el ciudadano nunca ve la prioridad
 
@@ -417,7 +435,7 @@ def test_reportar_en_computador_tiene_panel_de_ayuda_que_el_telefono_oculta(c):
     html = c.get("/app/").text
     panel = html[html.index('<aside class="reportar-ayuda solo-pc"'):]
     panel = panel[:panel.index("</aside>")]
-    assert "animales/max.jpg" in panel and "Un veterinario revisa tu reporte" in panel
+    assert "fotos/reportar-perrito.webp" in panel and "Un veterinario revisa tu reporte" in panel
     assert "Mientras llega la ayuda" in panel and panel.count("<li>") == 3
     css = (CARPETA_PWA / "estilos.css").read_text(encoding="utf-8")
     assert ".reportar-ayuda { display: none; }" in css
