@@ -54,14 +54,14 @@ describe("administrador y adoptante (#178)", () => {
 
 describe("detalle del reporte para el veterinario (#180)", () => {
   it("muestra qué pasó, dónde y cuándo, y explica la sugerencia en lenguaje sencillo", () => {
-    for (const pieza of ["detalle.descripcion", "Abrir en Google Maps", "haceCuanto(",
+    for (const pieza of ["r.descripcion", "Abrir en Google Maps", "haceCuanto(",
       "explicarSugerencia(", "evidenciaLegible(", "nombreModelo("]) {
       expect(fuentes, pieza).toContain(pieza);
     }
     expect(fuentes).not.toContain("Sugerida por {detalle.version_modelo}");
   });
   it("no pide el análisis de video si el reporte no trae video", () => {
-    expect(fuentes).toContain("detalle.video_segundos !== null");
+    expect(pantallas["./ColaDetalle.tsx"]).toContain("{r.video_segundos !== null && <VideoDelReporte");
   });
 });
 
@@ -87,8 +87,8 @@ describe("estructura del panel con el sistema visual nuevo (#300)", () => {
 });
 
 describe("panel del veterinario (#302)", () => {
-  it("cada fila de la cola lleva su prioridad como clase (barra de distinto grosor, no solo color)", () => {
-    expect(pantallas["./Cola.tsx"]).toContain("item--${r.prioridad}");
+  it("cada fila de la cola lleva su prioridad escrita y con su color (#522: pastilla, no solo color)", () => {
+    expect(pantallas["./Cola.tsx"]).toContain("<span className={`pri pri--${r.prioridad}`}>{NOMBRE_PRIORIDAD[r.prioridad]}</span>");
   });
   it("descartar se ve como acción de peligro, separada de confirmar", () => {
     expect(pantallas["./Descartar.tsx"]).toContain('className="ds-btn--peligro"');
@@ -159,7 +159,7 @@ describe("textos para personas, no para el documento de requisitos (#400)", () =
     expect(sinComentarios).not.toMatch(/\((?:RF|RNF|RN)-\d+|RN-\d+\)|pantalla P-\d+/);
   });
   it("en el celular la cola no deja la tarjeta «Elige un reporte» al final", () => {
-    expect(fuentes).toContain('" detalle--vacio"');
+    expect(pantallas["./ColaDetalle.tsx"]).toContain('"vet-card vet-detalle vet-detalle--vacio"'); // oculta en el celular (vet-detalle.css)
   });
   it("una barra en 0 no se dibuja (antes quedaba una rayita)", () => {
     expect(fuentes).toContain("{v > 0 && <span");
@@ -173,7 +173,7 @@ describe("pantallas del personal como el prototipo (#432)", () => {
     expect(pantallas["./App.tsx"]).toContain("ICONO_PANTALLA[p]");
   });
   it("la sugerencia de la IA muestra su confianza en un anillo y la decisión sigue siendo del veterinario", () => {
-    expect(pantallas["./Cola.tsx"]).toContain('className="anillo-confianza"');
-    expect(pantallas["./Cola.tsx"]).toContain("<Confirmar key={detalle.codigo}");
+    expect(pantallas["./ColaDetalle.tsx"]).toContain("<Anillo confianza={r.confianza} />");
+    expect(pantallas["./ColaDetalle.tsx"]).toContain("<Confirmar key={r.codigo}");
   });
 });

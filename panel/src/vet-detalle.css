@@ -1,0 +1,108 @@
+/* Panel del veterinario (#522): detalle del caso, «Tu semana», «Actividad reciente» y el celular. */
+
+/* ---------- detalle ---------- */
+.vet-detalle { padding: 0; overflow: hidden; }
+.vet-detalle--vacio { padding: 16px; }
+.vet-volver { display: none; }
+.vet-hero { position: relative; height: 300px; border-bottom: 2.5px solid var(--osc); background: var(--osc); }
+.vet-hero-foto { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vet-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(43, 35, 64, .75), transparent 55%); }
+.vet-hero--sin-foto { height: 230px; background: var(--lilac); }
+.vet-hero--sin-foto .vet-cab { right: 200px; }
+.vet-hero--sin-foto::after { display: none; }
+.vet-hero-patita { position: absolute; left: 18px; top: 18px; rotate: -14deg; }
+.vet-medios { position: absolute; z-index: 1; top: 14px; left: 14px; display: flex; gap: 6px; }
+.vet-medios span { padding: 4px 10px; background: rgba(43, 35, 64, .8); color: #FFFFFF; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.vet-flotantes { position: absolute; z-index: 1; top: 14px; right: 14px; display: grid; gap: 10px; justify-items: end; }
+.vet-flot { display: flex; align-items: center; gap: 8px; padding: 8px 11px; background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(6px); border: 2px solid var(--osc); border-radius: 16px; box-shadow: 3px 3px 0 var(--osc); }
+.vet-flot small, .vet-dato small { display: block; font-size: 11px; font-weight: 800; color: var(--gris); }
+.vet-flot b { font: 700 16px var(--pc-serif); }
+.vet-anillo { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%;
+  background: conic-gradient(var(--lila) 0 var(--pct), var(--linea) var(--pct) 100%); }
+.vet-anillo span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #FFFFFF;
+  font: 700 11px var(--pc-serif); }
+.vet-cab { position: absolute; z-index: 1; left: 18px; right: 18px; bottom: 14px; color: #FFFFFF; }
+.vet-cab small { font-size: 12.5px; font-weight: 800; opacity: .92; }
+.ds .vet-cab h2 { margin-top: 2px; font-size: 28px; letter-spacing: 1px; color: #FFFFFF; }
+.vet-cab code { color: inherit; background: none; }
+.vet-hero--sin-foto .vet-cab { color: var(--osc); }
+.ds .vet-hero--sin-foto .vet-cab h2 { color: var(--osc); }
+.vet-cuerpo { padding: 16px 18px 18px; }
+.vet-lbl { margin: 0 0 6px; color: var(--gris); font-size: 11.5px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+.vet-que { margin: 0 0 14px; padding: 12px 14px; background: var(--amarc); border: 2px solid var(--osc); border-radius: 16px;
+  font-size: 15px; font-weight: 800; }
+.vet-dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 14px; }
+.vet-dos .lugar { margin: 0; }
+.vet-dos .mini-mapa { height: 150px; border: 2px solid var(--osc); border-radius: 16px; }
+.vet-datos { display: grid; gap: 8px; align-content: start; }
+.vet-dato { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid var(--linea); border-radius: 14px; }
+.vet-dato b { font-size: 14px; overflow-wrap: anywhere; }
+.vet-sug { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; padding: 10px 14px; background: var(--lilac);
+  border: 2px solid var(--osc); border-radius: 16px; font-size: 13.5px; font-weight: 700; }
+.vet-sug p { margin: 0; }
+.vet-sug .evidencias--chips { margin: 6px 0 0; }
+.vet-dup { margin: 0 0 14px; padding: 9px 14px; background: var(--menta); border: 2px solid var(--osc); border-radius: 16px;
+  font-size: 13px; font-weight: 800; }
+.vet-decide { padding-top: 14px; border-top: 2px dashed var(--linea); }
+/* Los mismos botones de siempre: Confirmar, Ajustar y Descartar, en una fila; sus formularios debajo. */
+.vet-acciones { display: flex; flex-wrap: wrap; gap: 10px; }
+.vet-acciones :is(.confirmar, .descartar, .confirmar > .acciones) { display: contents; }
+.vet-acciones .niveles { order: -1; flex-basis: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 2px; }
+.ds .vet .nivel-btn { min-height: 46px; border: 2.5px solid var(--osc); border-radius: 14px; box-shadow: none; font: 600 15px var(--pc-serif); color: var(--osc); }
+.ds .vet .nivel-btn--critica { background: var(--rojo); color: #FFFFFF; } .ds .vet .nivel-btn--alta { background: var(--rosac); }
+.ds .vet .nivel-btn--media { background: var(--amarc); } .ds .vet .nivel-btn--baja { background: var(--menta); }
+.ds .vet .nivel-btn:hover:not(:disabled) { translate: -1px -1px; box-shadow: 2px 2px 0 var(--osc); }
+.ds .vet .nivel-btn--critica:hover:not(:disabled) { background: var(--rojo); }
+.ds .vet .nivel-btn--alta:hover:not(:disabled) { background: var(--rosac); }
+.ds .vet .nivel-btn--media:hover:not(:disabled) { background: var(--amarc); }
+.ds .vet .nivel-btn--baja:hover:not(:disabled) { background: var(--menta); }
+.ds .vet .nivel-btn[aria-pressed="true"] { box-shadow: 3px 3px 0 var(--osc); outline: 3px solid var(--lila); outline-offset: 2px; }
+.ds .vet .vet-acciones > * > button, .ds .vet .vet-acciones .acciones > button { flex: 1 1 160px; min-height: 44px;
+  border-width: 2.5px; box-shadow: 3px 3px 0 var(--osc); font: 600 14px var(--pc-serif); }
+.ds .vet .vet-acciones button.principal { box-shadow: 3px 3px 0 var(--lila); }
+.vet-acciones :is(.ajuste, .ds-msg) { flex-basis: 100%; }
+
+/* ---------- derecha ---------- */
+.vet-semana { display: flex; align-items: flex-end; gap: 10px; height: 130px; margin: 14px 0 6px; padding: 0 4px; list-style: none; }
+.vet-semana li { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; }
+.vet-semana i { width: 100%; background: var(--lilac); border: 2px solid var(--osc); border-radius: 9px 9px 4px 4px; }
+.vet-semana li.hoy i { background: var(--lila); }
+.vet-semana small { font-size: 11px; font-weight: 800; color: var(--gris); }
+.vet-semana .v { font: 700 12px var(--pc-serif); }
+.vet-tot { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding-top: 8px; border-top: 2px dashed var(--linea);
+  font-size: 12.5px; font-weight: 800; color: var(--gris); }
+.vet-tot b { color: var(--osc); }
+.vet-eventos { margin: 8px 0 0; padding: 0; list-style: none; }
+.vet-ev { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1.5px solid var(--linea); }
+.vet-ev:last-child { border-bottom: 0; }
+.vet-ev .t { flex: 1; min-width: 0; } .vet-ev b { display: block; font-size: 13.5px; }
+.vet-ev small { font-size: 11.5px; font-weight: 700; color: var(--gris); }
+.vet-est { padding: 2px 8px; border: 1.5px solid var(--osc); border-radius: 999px; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+
+/* ---------- pantallas medianas: cola y detalle arriba, la derecha debajo ---------- */
+@media (max-width: 1279px) {
+  .vet-grid { grid-template-columns: 330px minmax(0, 1fr); }
+  .vet-lado { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+}
+/* ---------- celular: resumen 2×2, la cola y el detalle a pantalla completa con «Volver» ---------- */
+@media (max-width: 899px) {
+  .vet { padding: 14px 14px 96px; }
+  .ds .vet-top h1 { font-size: 24px; }
+  .ds .vet-buscar { width: 100%; order: 3; }
+  .vet-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .vet-kpi { flex-wrap: wrap; gap: 8px 10px; padding: 12px; }
+  .vet-kpi .vet-ic { width: 42px; height: 42px; }
+  .vet-chip { margin-left: 0; }
+  .vet-grid { grid-template-columns: minmax(0, 1fr); }
+  .vet-lado { grid-template-columns: minmax(0, 1fr); }
+  .vet-detalle--vacio { display: none; }
+  .vet--con-detalle .vet-detalle { position: fixed; inset: 0; z-index: 60; overflow-y: auto; border: 0; border-radius: 0; box-shadow: none; }
+  .ds .vet .vet-volver { display: inline-flex; position: sticky; top: 0; z-index: 3; width: 100%; justify-content: flex-start;
+    min-height: 48px; border: 0; border-bottom: 2.5px solid var(--osc); border-radius: 0; box-shadow: none; background: var(--crema, #FFF8EE); }
+  .vet-hero { height: 240px; }
+  .vet-hero--sin-foto .vet-cab { right: 18px; }
+  .vet-dos { grid-template-columns: minmax(0, 1fr); }
+  .vet-acciones .niveles { grid-template-columns: 1fr 1fr; }
+}

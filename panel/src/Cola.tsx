@@ -1,206 +1,173 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Cuenta, ReporteEnCola, cola, descartar } from "./api";
 import { FilaHistorial, NOMBRE_ACCION, historial } from "./apiHistorial";
-import {
-  NOMBRE_NIVEL, colorEspera, esDeHoy, fechaExacta, textoEspecie, textoZona,
-} from "./bandejas";
+import { colorEspera, esDeHoy, fechaExacta } from "./bandejas";
 import Cargando from "./Cargando";
-import Confirmar, { resumenAvisos } from "./Confirmar";
-import Descartar from "./Descartar";
-import { Lugar } from "./MiniMapa";
-import VideoDelReporte from "./VideoDelReporte";
+import "./vet.css"; // antes que el detalle: sus reglas del celular van después y ganan
+import ColaDetalle from "./ColaDetalle";
+import { Actividad, ICONO, ResumenCola, TuSemana } from "./ColaLado";
+import { resumenAvisos } from "./Confirmar";
 import { FotoPrivada } from "./Evidencias";
+import { Huella, Icono } from "./Ilustraciones";
+import { NOMBRE_PRIORIDAD, etiquetaEstado, faltaJustificacion, haceCuanto, textoError } from "./mensajes";
 import {
-  NOMBRE_PRIORIDAD, etiquetaEstado, evidenciaLegible, explicarSugerencia, faltaJustificacion,
-  haceCuanto, nombreModelo, textoError,
-} from "./mensajes";
+  Evento, Semana, actividadReciente, esperaCorta, fechaDeHoy, filtrarCola, miSemana, nombreCorto, queEs,
+  resumenCola, zonaDe,
+} from "./panelVet";
 
 type Pestana = "revisar" | "atrasados" | "hoy";
+const REFRESCO_MS = 30_000; // #522: la cola no se refrescaba sola; ahora cada 30 s
 
 /** Cola priorizada (RF-04) con el orden único del servidor (#496): nivel y luego el más antiguo.
- *  Lo que lleva más de 72 h sin avanzar va en «Atrasados»; el detalle muestra las evidencias. */
-export default function Cola({ token, cuenta }: { token: string; cuenta: Cuenta }) {
+ *  #522: panel renovado (docs/prototipo/panel-veterinario.html) con los mismos datos y acciones. */
+export default function Cola({ token, cuenta, alContar }: {
+  token: string; cuenta: Cuenta; alContar?: (porRevisar: number) => void;
+}) {
+  const esVet = cuenta.rol === "veterinario";
   const [reportes, setReportes] = useState<ReporteEnCola[]>([]);
+  const [semana, setSemana] = useState<Semana | null>(null);
+  const [eventos, setEventos] = useState<Evento[] | null>(null);
   const [elegido, setElegido] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
+  const [buscar, setBuscar] = useState("");
   const titulo = useRef<HTMLHeadingElement>(null);
-  const [aviso, setAviso] = useState<{ codigo: string; texto: string; estado?: string } | null>(
-    null);
+  const [aviso, setAviso] = useState<{ codigo: string; texto: string; estado?: string } | null>(null);
   const [pestana, setPestana] = useState<Pestana>("revisar");
   const [archivando, setArchivando] = useState<string | null>(null);
 
-  const recargar = useCallback(async () => {
-    setCargando(true);
+  const recargar = useCallback(async (silencioso = false) => {
+    if (!silencioso) setCargando(true);
     try {
       setReportes(await cola(token));
       setError("");
+      if (esVet) { // solo de lectura y solo del veterinario: si fallan, esas tarjetas muestran «—»
+        miSemana(token).then(setSemana).catch(() => setSemana(null));
+        actividadReciente(token).then(setEventos).catch(() => setEventos(null));
+      }
     } catch (e) {
       setError(textoError(e));
     } finally {
       setCargando(false);
     }
-  }, [token]);
+  }, [token, esVet]);
 
   useEffect(() => { void recargar(); }, [recargar]);
-  const porRevisar = reportes.filter((r) => !r.atrasado);
-  const atrasados = reportes.filter((r) => r.atrasado);
+  useEffect(() => {
+    const id = window.setInterval(() => { if (!document.hidden) void recargar(true); }, REFRESCO_MS);
+    return () => window.clearInterval(id);
+  }, [recargar]);
+
+  const resumen = resumenCola(reportes);
+  useEffect(() => { alContar?.(resumen.porRevisar); }, [alContar, resumen.porRevisar]);
+  const filtrados = filtrarCola(reportes, buscar);
+  const porRevisar = filtrados.filter((r) => !r.atrasado);
+  const atrasados = filtrados.filter((r) => r.atrasado);
   const visibles = pestana === "atrasados" ? atrasados : porRevisar;
   const detalle = reportes.find((r) => r.codigo === elegido) ?? null;
-  const tituloDetalle = useRef<HTMLHeadingElement>(null);
-  // Prueba de punta a punta (#121): en el celular el detalle queda debajo de la lista; al
-  // elegir un reporte el foco (y la vista) van al detalle, donde están las acciones.
-  useEffect(() => {
-    if (elegido) {
-      tituloDetalle.current?.focus();
-      tituloDetalle.current?.scrollIntoView?.({ block: "start" });
-    }
-  }, [elegido]);
 
   function terminado(codigo: string, texto: string) {
     setAviso({ codigo, texto });
     setElegido(null);
     void recargar();
-    // D-08: con teclado, el foco vuelve a la cola en vez de perderse al cerrar el detalle.
-    titulo.current?.focus();
+    titulo.current?.focus(); // D-08: con teclado, el foco vuelve a la cola
   }
 
   return (
-    <section className="cola">
-      <div className="lista ds-tarjeta">
-        <div className="fila-titulo">
+    <section className={`vet${detalle ? " vet--con-detalle" : ""}`}>
+      <header className="vet-top">
+        <div className="vet-saludo">
+          <small className="vet-fecha">{fechaDeHoy()}</small>
+          <h1>¡Buen turno{cuenta.nombre ? `, ${nombreCorto(cuenta.nombre)}` : ""}! <span aria-hidden="true">🩺</span></h1>
+        </div>
+        <label className="vet-buscar"><Icono d={ICONO.lupa} tam={18} grosor={2.2} />
+          <span className="visualmente-oculto">Buscar por código o barrio</span>
+          <input type="search" value={buscar} placeholder="Buscar por código o barrio…"
+            onChange={(e) => setBuscar(e.target.value)} /></label>
+        <span className="vet-vivo"><i aria-hidden="true" />Se actualiza solo</span>
+        <button className="vet-bt" onClick={() => void recargar()} disabled={cargando}>
+          <Icono d={ICONO.actualizar} tam={16} grosor={2.2} /> Actualizar</button>
+      </header>
+      <ResumenCola resumen={resumen} revisadosHoy={esVet ? semana?.revisados_hoy ?? null : null} />
+      {error && <p className="ds-msg ds-msg--error" role="alert">{error}</p>}
+      {aviso && (
+        <div className="ds-msg ds-msg--ok" role="status">
+          <p><code>{aviso.codigo}</code>: {aviso.texto}</p>
+          {aviso.estado && <p>{aviso.estado}</p>}
+          <button onClick={async () => setAviso({ ...aviso, estado: await resumenAvisos(token, aviso.codigo) })}>
+            Ver estado de los avisos</button>
+        </div>)}
+      <div className="vet-grid">
+        <div className="vet-card vet-cola">
           <h2 id="cola" tabIndex={-1} ref={titulo}>Cola de triaje</h2>
-          <button onClick={() => void recargar()} disabled={cargando}>Actualizar</button>
+          <div className="pestanas-bandeja" role="tablist" aria-label="Bandeja del veterinario">
+            {([["revisar", "Por revisar", porRevisar.length], ["atrasados", "Atrasados", atrasados.length],
+              ["hoy", "Revisados hoy", null]] as [Pestana, string, number | null][]).map(([id, nombre, n]) => (
+              <button key={id} role="tab" aria-selected={pestana === id} onClick={() => setPestana(id)}>
+                {nombre}{n !== null && <span className="contador">{n}</span>}</button>))}
+          </div>
+          {pestana === "hoy" ? <RevisadosHoy token={token} /> : (
+            <>
+              {cargando && !error && reportes.length === 0 && <Cargando que="la cola" />}
+              {pestana === "atrasados" && atrasados.length > 0 && (
+                <p className="ds-msg aviso-atrasados">Estos casos llevan más de 3 días sin avanzar. Revísalos o archívalos.</p>)}
+              {!cargando && !error && visibles.length === 0 && (buscar.trim()
+                ? <p className="ds-vacio"><strong>Nada coincide con «{buscar.trim()}».</strong></p>
+                : pestana === "revisar" ? (
+                  <p className="ds-vacio"><img src="/diseno/ilustraciones/sin-reportes.svg" alt="" width="160" height="120" /><strong>No hay reportes por confirmar.</strong>
+                    Cuando un ciudadano envíe uno, aparecerá aquí ordenado por prioridad.</p>)
+                  : <p className="ds-vacio"><strong>No hay casos atrasados.</strong></p>)}
+              <ul className="vet-casos">
+                {visibles.map((r) => (
+                  <li key={r.codigo}>
+                    <TarjetaCaso token={token} r={r} elegido={r.codigo === elegido} alElegir={() => setElegido(r.codigo)} />
+                    {r.atrasado && esVet && (
+                      <div className="acciones acciones-atrasado">
+                        <button onClick={() => setElegido(r.codigo)}>Revisar ahora</button>
+                        <button onClick={() => setArchivando(archivando === r.codigo ? null : r.codigo)}
+                          aria-expanded={archivando === r.codigo}>Archivar: no se pudo verificar</button>
+                      </div>)}
+                    {archivando === r.codigo && (
+                      <Archivar token={token} codigo={r.codigo} alCancelar={() => setArchivando(null)}
+                        alTerminar={(texto) => { setArchivando(null); terminado(r.codigo, texto); }} />)}
+                  </li>))}
+              </ul>
+            </>)}
         </div>
-        {/* #496: resumen con los datos reales de la cola. */}
-        <p className="resumen-cola">Por revisar: <b>{porRevisar.length}</b> · Urgentes:{" "}
-          <b>{porRevisar.filter((r) => r.nivel === "urgente").length}</b> · Atrasados: <b>{atrasados.length}</b></p>
-        <div className="pestanas-bandeja" role="tablist" aria-label="Bandeja del veterinario">
-          {([["revisar", "Por revisar", porRevisar.length], ["atrasados", "Atrasados", atrasados.length],
-            ["hoy", "Revisados hoy", null]] as [Pestana, string, number | null][]).map(([id, nombre, n]) => (
-            <button key={id} role="tab" aria-selected={pestana === id} onClick={() => setPestana(id)}>
-              {nombre}{n !== null && <span className={`contador${id === "atrasados" && n > 0 ? " contador--rojo" : ""}`}>{n}</span>}
-            </button>))}
-        </div>
-        {error && <p className="ds-msg ds-msg--error" role="alert">{error}</p>}
-        {aviso && (
-          <div className="ds-msg ds-msg--ok" role="status">
-            <p><code>{aviso.codigo}</code>: {aviso.texto}</p>
-            {aviso.estado && <p>{aviso.estado}</p>}
-            <button onClick={async () => setAviso({ ...aviso,
-              estado: await resumenAvisos(token, aviso.codigo) })}>
-              Ver estado de los avisos</button>
+        <ColaDetalle token={token} esVet={esVet} reporte={detalle} alCerrar={() => setElegido(null)}
+          alTerminar={terminado} />
+        {esVet && (
+          <div className="vet-lado">
+            <TuSemana semana={semana} />
+            <Actividad eventos={eventos} />
           </div>)}
-        {pestana === "hoy" ? <RevisadosHoy token={token} /> : (
-          <>
-            {cargando && !error && reportes.length === 0 && <Cargando que="la cola" />}
-            {pestana === "atrasados" && atrasados.length > 0 && (
-              <p className="ds-msg aviso-atrasados">Estos casos llevan más de 3 días sin avanzar. Revísalos o archívalos.</p>)}
-            {!cargando && !error && visibles.length === 0 && (pestana === "revisar" ? (
-              <p className="ds-vacio"><img src="/diseno/ilustraciones/sin-reportes.svg" alt="" width="160" height="120" /><strong>No hay reportes por confirmar.</strong>
-                Cuando un ciudadano envíe uno, aparecerá aquí ordenado por prioridad.</p>)
-              : <p className="ds-vacio"><strong>No hay casos atrasados.</strong></p>)}
-            <ul>
-              {visibles.map((r) => (
-                <li key={r.codigo}>
-                  <TarjetaCaso token={token} r={r} elegido={r.codigo === elegido} alElegir={() => setElegido(r.codigo)} />
-                  {r.atrasado && cuenta.rol === "veterinario" && (
-                    <div className="acciones acciones-atrasado">
-                      <button onClick={() => setElegido(r.codigo)}>Revisar ahora</button>
-                      <button onClick={() => setArchivando(archivando === r.codigo ? null : r.codigo)}
-                        aria-expanded={archivando === r.codigo}>Archivar: no se pudo verificar</button>
-                    </div>)}
-                  {archivando === r.codigo && (
-                    <Archivar token={token} codigo={r.codigo} alCancelar={() => setArchivando(null)}
-                      alTerminar={(texto) => { setArchivando(null); terminado(r.codigo, texto); }} />)}
-                </li>))}
-            </ul>
-          </>)}
-      </div>
-      <div className={`detalle ds-tarjeta${detalle ? "" : " detalle--vacio"}`}>
-        {!detalle ? <p className="ds-vacio"><strong>Elige un reporte de la lista.</strong>
-          Verás qué pasó, dónde y cuándo, y podrás confirmar o ajustar su prioridad.</p> : (
-          <>
-            <div className="fila-titulo">
-              <h2 tabIndex={-1} ref={tituloDetalle}>Reporte <code>{detalle.codigo}</code></h2>
-              <span className={`ds-insignia ds-insignia--${detalle.prioridad}`}>
-                {etiquetaEstado(detalle.estado, detalle.prioridad)}</span>
-            </div>
-            <p className="ds-suave" title={fechaExacta(detalle.creado_en)}>
-              Reportado {haceCuanto(detalle.creado_en)} · {fechaExacta(detalle.creado_en)}
-              {" "}· {textoEspecie(detalle.especie)} · {textoZona(detalle.ubicacion.comuna)}</p>
-            {detalle.foto && (
-              <FotoPrivada token={token} url={detalle.foto} alt={`Foto del reporte ${detalle.codigo}`}
-                className="foto-reporte" />)}
-            <h3>Qué pasó</h3>
-            <blockquote className="relato">{detalle.descripcion}</blockquote>
-            <h3>Dónde</h3>
-            <p>{detalle.ubicacion.direccion ?? (detalle.ubicacion.latitud !== null
-              ? `GPS ${detalle.ubicacion.latitud}, ${detalle.ubicacion.longitud}` : "Sin dato")}
-              {detalle.ubicacion.comuna ? ` · comuna ${detalle.ubicacion.comuna}` : ""}</p>
-            <Lugar u={detalle.ubicacion} />
-            <h3>Sugerencia del sistema</h3>
-            {/* #432: anillo con la confianza del modelo; la decisión sigue siendo del veterinario. */}
-            <div className="sugerencia">
-              {detalle.confianza !== null && (
-                <span className="anillo-confianza" aria-hidden="true"
-                  style={{ "--grados": `${Math.round(detalle.confianza * 360)}deg` } as React.CSSProperties}>
-                  <span>{Math.round(detalle.confianza * 100)}%</span></span>)}
-              <p>{explicarSugerencia(detalle.estado, detalle.prioridad, detalle.confianza,
-                detalle.version_modelo)}</p>
-            </div>
-            {detalle.posibles_duplicados.length > 0 && (
-              <p className="ds-msg ds-msg--ok">Posible duplicado de {detalle.posibles_duplicados.join(", ")}:
-                {" "}reportado a menos de 200 m y 2 horas.</p>)}
-            <h3>En qué se basa</h3>
-            {detalle.evidencias.length === 0 ? <p className="ds-vacio">Sin evidencias.</p> : (
-              <ul className="evidencias evidencias--chips">{detalle.evidencias.map((ev) => (
-                <li key={ev}>{evidenciaLegible(ev)}</li>))}</ul>)}
-            {detalle.version_modelo && (
-              <p className="ds-suave">Sugerencia hecha con {nombreModelo(detalle.version_modelo)}.</p>)}
-            {detalle.video_segundos !== null
-              ? <VideoDelReporte token={token} codigo={detalle.codigo} />
-              : <p className="ds-suave">Este reporte no trae video.</p>}
-            {cuenta.rol === "veterinario" ? (
-              <>
-                <Confirmar key={detalle.codigo} token={token} reporte={detalle}
-                  alTerminar={(texto) => terminado(detalle.codigo, texto)} />
-                <Descartar key={`d-${detalle.codigo}`} token={token} reporte={detalle}
-                  alTerminar={(texto) => terminado(detalle.codigo, texto)} />
-              </>
-            ) : (
-              <p className="ds-suave">Solo un veterinario puede confirmar la prioridad.</p>)}
-          </>)}
       </div>
     </section>
   );
 }
 
-/** #496: nivel con color, animal y estado, zona, video y la espera con su color. */
+/** #522: miniatura (o patita), código y animal, zona, «hace X», espera con color y prioridad. */
 function TarjetaCaso({ token, r, elegido, alElegir }: {
   token: string; r: ReporteEnCola; elegido: boolean; alElegir: () => void;
 }) {
-  const conVideo = r.video_segundos !== null;
+  const zona = zonaDe(r.ubicacion);
+  const que = queEs(r);
+  const revisar = r.estado === "requiere_revision" || r.estado === "sin_clasificar";
   return (
-    <button className={`item tarjeta-caso item--${r.prioridad}${elegido ? " activo" : ""}`}
+    <button className={`item tarjeta-caso${elegido ? " activo" : ""}`} data-nivel={r.nivel}
       onClick={alElegir} aria-pressed={elegido}>
-      <span className={`nivel nivel--${r.nivel}`}>{NOMBRE_NIVEL[r.nivel]}</span>
-      {/* #504: la foto del ciudadano (con sesión); sin foto, el video si lo trae; si no, «—». */}
-      {r.foto ? <FotoPrivada token={token} url={r.foto} alt={`Foto del reporte ${r.codigo}`} className="miniatura miniatura--foto" /> : (
-        <span className="miniatura" title={conVideo ? "Trae video" : "Sin foto ni video"}>
-          {conVideo ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg> : "—"}
-          <span className="visualmente-oculto">{conVideo ? "Con video" : "Sin foto"}</span></span>)}
-      <span className="caso-datos">
-        <b>{textoEspecie(r.especie)}{r.estado_animal ? ` · ${r.estado_animal}` : ""}</b>
-        <span className="ds-suave">{textoZona(r.ubicacion.comuna)} · <code>{r.codigo}</code>
-          {r.estado === "requiere_revision" || r.estado === "sin_clasificar"
-            ? ` · ${etiquetaEstado(r.estado, r.prioridad)}` : ""}</span>
-        <span className="resumen">{r.descripcion}</span>
+      {r.foto ? <FotoPrivada token={token} url={r.foto} alt={`Foto del reporte ${r.codigo}`} className="vet-mini" />
+        : <span className="vet-mini vet-mini--patita"><Huella tam={24} color="#7A5AF8" />
+          <span className="visualmente-oculto">Sin foto</span></span>}
+      <span className="caso-t">
+        <b><code>{r.codigo}</code>{que ? ` · ${que}` : ""}</b>
+        <small>{zona ? `${zona} · ` : ""}{haceCuanto(r.creado_en)}
+          {revisar ? ` · ${etiquetaEstado(r.estado, r.prioridad)}` : ""}
+          {r.posibles_duplicados.length > 0 ? " · posible duplicado" : ""}</small>
       </span>
       <span className={`espera espera--${colorEspera(r.creado_en)}`} title={fechaExacta(r.creado_en)}>
-        {haceCuanto(r.creado_en)}</span>
-      {r.posibles_duplicados.length > 0 && (
-        <span className="ds-insignia ds-insignia--info">posible duplicado</span>)}
+        {esperaCorta(r.creado_en)}</span>
+      <span className={`pri pri--${r.prioridad}`}>{NOMBRE_PRIORIDAD[r.prioridad]}</span>
     </button>
   );
 }

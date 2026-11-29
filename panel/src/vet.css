@@ -1,0 +1,92 @@
+/* Panel del veterinario (#522), como docs/prototipo/panel-veterinario.html. Todo bajo .vet (la cola) o
+   .personal--vet (el menú): las pantallas de los demás roles no cambian. Siempre en claro. */
+.vet { --osc: #2B2340; --lila: #7A5AF8; --lilac: #E9E2FF; --rosa: #E8508A; --rosac: #FBD9E3; --amar: #FFD23F;
+  --amarc: #FFF0B8; --menta: #D7F0DC; --azul: #D6E8F7; --rojo: #D93B3B; --gris: #5a5170; --linea: #E6DFF0;
+  padding: 22px 26px 30px; }
+.vet h1, .vet h2, .vet h3 { font-family: var(--pc-serif); margin: 0; }
+.vet code { font-weight: 800; }
+
+/* ---------- encabezado ---------- */
+.vet-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 18px; }
+.vet-saludo { margin-right: auto; }
+.vet-fecha { color: var(--gris); font-weight: 800; font-size: 13px; }
+.ds .vet-top h1 { font-size: 30px; margin-top: 2px; }
+.ds .vet-buscar { display: flex; align-items: center; gap: 8px; width: 300px; max-width: 100%; margin: 0; padding: 0 16px;
+  background: #FFFFFF; border: 2px solid var(--osc); border-radius: 999px; color: var(--gris); }
+.ds .vet-buscar input { min-height: 40px; margin: 0; padding: 0; border: 0; background: transparent; font-size: 14px; font-weight: 600; }
+.ds .vet-buscar:focus-within { outline: 3px solid var(--lila); outline-offset: 2px; }
+.ds .vet-buscar input:focus-visible { outline: none; }
+.vet-vivo { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: #2F7A4E; }
+.vet-vivo i { width: 8px; height: 8px; border-radius: 50%; background: #3FB56B; box-shadow: 0 0 0 4px #3fb56b33; }
+.ds .vet .vet-bt { gap: 8px; min-height: 40px; padding: 0 16px; border-width: 2.5px; box-shadow: 3px 3px 0 var(--osc);
+  font: 600 14px var(--pc-serif); }
+
+/* ---------- tarjetas de resumen ---------- */
+.vet-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+.vet-kpi { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: #FFFFFF; border: 2.5px solid var(--osc);
+  border-radius: 22px; box-shadow: 4px 4px 0 var(--osc); }
+.vet-kpi b { display: block; font: 700 30px/1 var(--pc-serif); }
+.vet-kpi > span:nth-child(2) > span { font-size: 13px; font-weight: 800; color: var(--gris); }
+.vet-ic { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border: 2.5px solid var(--osc); border-radius: 16px; }
+.vet-ic--chico { width: 36px; height: 36px; border-width: 2px; border-radius: 12px; }
+.vet-ic--lila, .vet-chip--lila { background: var(--lilac); } .vet-ic--rosa, .vet-chip--rosa { background: var(--rosac); }
+.vet-ic--amarillo, .vet-chip--amarillo { background: var(--amarc); } .vet-ic--menta, .vet-chip--menta { background: var(--menta); }
+.vet-ic--azul { background: var(--azul); }
+.vet-chip { margin-left: auto; padding: 3px 9px; border: 1.8px solid var(--osc); border-radius: 999px; font-size: 11px; font-weight: 800;
+  white-space: nowrap; }
+
+/* ---------- tres columnas ---------- */
+.vet-grid { display: grid; grid-template-columns: 330px minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.vet-card { padding: 16px; background: #FFFFFF; border: 2.5px solid var(--osc); border-radius: 24px; box-shadow: 5px 5px 0 var(--osc); }
+.ds .vet-card h2, .ds .vet-card h3 { font-size: 19px; }
+.vet-lado { display: grid; gap: 18px; }
+.vet .pestanas-bandeja { gap: 6px; margin: 12px 0; }
+.ds .vet .pestanas-bandeja button { min-height: 34px; padding: 0 11px; border-width: 2px; box-shadow: none; font: 600 13.5px var(--pc-serif); }
+.vet .contador { background: var(--rosa); color: #FFFFFF; font-weight: 800; font-size: 11px; }
+.ds .vet .pestanas-bandeja button[aria-selected="true"] .contador { background: #FFFFFF; color: var(--osc); }
+.vet-casos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.vet-casos li { min-width: 0; }
+
+/* ---------- tarjeta de cada caso ---------- */
+.ds .vet .tarjeta-caso { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 76px;
+  padding: 9px 64px 9px 9px; background: #FFFFFF; border: 2px solid var(--linea); border-radius: 18px; box-shadow: none;
+  color: var(--osc); text-align: left; font-weight: 600; }
+.ds .vet .tarjeta-caso:hover:not(:disabled) { background: #FAF8FF; border-color: var(--osc); translate: none; box-shadow: none; }
+.ds .vet .tarjeta-caso.activo, .ds .vet .tarjeta-caso.activo:hover:not(:disabled) { background: var(--lilac); color: var(--osc);
+  border: 2.5px solid var(--osc); box-shadow: 3px 3px 0 var(--osc); }
+.vet-mini { flex: none; width: 54px; height: 54px; border: 2px solid var(--osc); border-radius: 14px; object-fit: cover; overflow: hidden; }
+.vet-mini--patita { display: grid; place-items: center; background: var(--lilac); }
+.caso-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.caso-t b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.caso-t small { font-size: 12px; font-weight: 700; color: var(--gris); }
+.vet .tarjeta-caso .espera { position: absolute; top: 8px; right: 9px; gap: 4px; font-size: 11px; }
+.vet .tarjeta-caso .espera::before { width: 8px; height: 8px; border: 0; }
+.pri { padding: 2px 8px; border: 1.8px solid var(--osc); border-radius: 999px; font-size: 11px; font-weight: 800; white-space: nowrap; }
+.vet .tarjeta-caso .pri { position: absolute; right: 9px; bottom: 9px; }
+.pri--critica { background: var(--rojo); color: #FFFFFF; } .pri--alta { background: var(--rosac); }
+.pri--media { background: var(--amarc); } .pri--baja { background: var(--menta); }
+
+/* ---------- menú del veterinario: pastilla crema con sombra lila, contador y «En turno» ---------- */
+.ds .personal--vet .lateral .ds-pestanas button { font-family: var(--pc-serif); font-weight: 600; color: #D9D2EA; }
+.ds .personal--vet .lateral .ds-pestanas button[aria-current="page"],
+.ds .personal--vet .lateral .ds-pestanas button[aria-current="page"]:hover:not(:disabled) {
+  background: #FFF8EE; color: #2B2340; border-color: transparent; box-shadow: 3px 3px 0 #7A5AF8; }
+.lateral-n { margin-left: auto; min-width: 22px; padding: 1px 8px; border-radius: 999px; background: #E8508A; color: #FFFFFF;
+  font: 700 11px 'Nunito Variable', 'Nunito', system-ui, sans-serif; text-align: center; }
+.lateral .ds-pestanas button[aria-current="page"] .lateral-n { background: #2B2340; }
+.lateral-turno { display: none; align-items: center; gap: 6px; flex-basis: 100%; font-size: 12px; font-weight: 800; color: #BFE8C9; }
+.lateral-turno i { width: 8px; height: 8px; border-radius: 50%; background: #5BD38A; }
+@media (min-width: 900px) {
+  .personal--vet .lateral-cuenta { padding: 14px; background: #3A3054; border: 0; border-radius: 18px; }
+  .personal--vet .lateral-turno { display: flex; }
+}
+/* En el celular, el menú del veterinario pasa a una barra abajo. */
+@media (max-width: 899px) {
+  .personal--vet .lateral { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; flex-wrap: nowrap; gap: 4px; padding: 6px; }
+  .personal--vet .lateral-marca, .personal--vet .lateral-cuenta .icono-rol { display: none; }
+  .personal--vet .lateral .ds-pestanas { order: 0; flex: 1; width: auto; justify-content: space-around; overflow: visible; padding: 0; gap: 2px; }
+  .ds .personal--vet .lateral .ds-pestanas button { position: relative; flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px;
+    min-width: 0; min-height: 54px; padding: 4px 2px; font-size: 11px; line-height: 1.1; text-align: center; }
+  .personal--vet .lateral-n { position: absolute; top: 2px; right: 6px; margin: 0; }
+  .ds .personal--vet .lateral-cuenta button { min-height: 44px; padding: 0 10px; font-size: 12px; }
+}
