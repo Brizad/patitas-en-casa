@@ -399,7 +399,7 @@ RF-27 (#85): solicitudes de adopción.
 | `decidida_en` | TIMESTAMP WITH TIME ZONE | sí | — | — | — |
 | `razon` | TEXT | sí | — | — | — |
 
-Restricciones e índices: `ck_solicitudes_estado`: `estado IN ('pendiente', 'visita', 'aprobada', 'rechazada', 'devuelta')`; `uq_solicitudes_aprobada`: índice único (animal_id) donde `estado = 'aprobada'`; `uq_solicitudes_pendiente`: índice único (animal_id, adoptante) donde `estado = 'pendiente'`.
+Restricciones e índices: `ck_solicitudes_estado`: `estado IN ('pendiente', 'visita', 'aprobada', 'rechazada', 'devuelta', 'cancelada')`; `uq_solicitudes_aprobada`: índice único (animal_id) donde `estado = 'aprobada'`; `uq_solicitudes_pendiente`: índice único (animal_id, adoptante) donde `estado = 'pendiente'`.
 
 ## `seguimientos`
 
