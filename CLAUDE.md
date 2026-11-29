@@ -70,6 +70,9 @@ veterinarios y control de cupos del refugio.
   toda la ciudad; reporte sin comuna = a todos), alerta por correo y escalamiento al coordinador
   sin aceptar a los 15 min (crítico) o 30 min (alto, prototipo): el caso pasa a toda la ciudad.
   Valores en `app/config.py`; el aviso sale una sola vez (tabla `escalamientos`).
+  Desde #528 (decisión del autor) el reporte ya no trae comuna (columna conservada, vacía en los
+  nuevos; `barrio` nuevo): se ofrece y se avisa a todos los rescatistas disponibles, la bandeja los
+  ordena por distancia (haversine) y el escalamiento avisa solo al coordinador.
 - **Avisos (#63)**: confirmar guarda los avisos como pendientes en la misma transacción; el
   envío es del procesador. Nunca decir que un aviso «se envió» o «llegó» si no está `enviado`.
 - **D-02 / D-07** (#75): descartar es como confirmar (solo veterinario, una vez, sale de la

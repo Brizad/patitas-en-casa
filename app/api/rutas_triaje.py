@@ -73,7 +73,8 @@ def _cola(ctx: Contexto) -> list[dict]:
          "video_segundos": r.video_segundos,
          "foto": f"/fotos/{fotos[r.codigo]}" if r.codigo in fotos else None,
          "ubicacion": {"latitud": r.ubicacion.latitud, "longitud": r.ubicacion.longitud,
-                       "direccion": r.ubicacion.direccion, "comuna": r.ubicacion.comuna},
+                       "direccion": r.ubicacion.direccion, "comuna": r.ubicacion.comuna,
+                       "barrio": r.ubicacion.barrio},
          # RF-17: se compara también con los ya confirmados (el original suele estarlo).
          "posibles_duplicados": posibles_duplicados(r, todos)}
         for r in ordenar_cola(pendientes)

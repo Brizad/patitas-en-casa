@@ -32,13 +32,13 @@ def escenario():
 def test_escalar_guarda_los_avisos_en_el_outbox_y_no_envia_directo():
     e = escenario()
     e.confirmado("COMUNA06", comuna=6)
-    e.disponible(LUIS, 2)  # otra zona: se le avisa al ampliar
-    e.disponible(ANA, 6)  # de la zona: ya se le avisó al confirmar
+    e.disponible(LUIS, 2)  # #528: a todos se les avisó al confirmar
+    e.disponible(ANA, 6)
     e.reloj.avanzar(minutes=15)
     assert e.servicio.escalar_vencidos() == ["COMUNA06"]
     assert e.notificador.enviados == []  # el envío es del procesador
     por_destino = {a.destinatario: a for a in e.avisos.de_reporte("COMUNA06")}
-    assert sorted(por_destino) == ["coordinadores", LUIS]
+    assert sorted(por_destino) == ["coordinadores"]  # #528: el escalamiento es del coordinador
     assert all(a.estado == EstadoAviso.PENDIENTE for a in por_destino.values())
     assert "COMUNA06" in por_destino["coordinadores"].mensaje
     assert "15 min" in por_destino["coordinadores"].mensaje

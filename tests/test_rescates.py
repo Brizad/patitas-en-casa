@@ -67,7 +67,7 @@ def test_ofertas_solo_de_confirmados_criticos_o_altos(c):
     ofertas = c.get("/rescates/ofertas", headers=disponible(c)).json()
     assert [o["codigo"] for o in ofertas] == [critico, alto]
     # #496: nivel, atraso, animal y punto aproximado (3 decimales, ~110 m); nunca la dirección.
-    assert set(ofertas[0]) == {"codigo", "prioridad", "descripcion", "comuna", "escalado",
+    assert set(ofertas[0]) == {"codigo", "prioridad", "descripcion", "comuna", "barrio", "escalado",
                                "esperando_desde", "nivel", "atrasado", "especie",
                                "estado_animal", "latitud", "longitud"}
     for o in ofertas:

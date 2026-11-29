@@ -46,7 +46,8 @@ class Ubicacion:
     latitud: float | None = None
     longitud: float | None = None
     direccion: str | None = None
-    comuna: int | None = None  # HU-06: comuna de Cúcuta (1 a 10); opcional
+    comuna: int | None = None  # HU-06: comuna de Cúcuta (1 a 10). #528: los nuevos la dejan vacía
+    barrio: str | None = None  # #528: barrio elegido del autocompletado (OpenStreetMap), opcional
 
     def es_valida(self) -> bool:
         tiene_gps = self.latitud is not None and self.longitud is not None
