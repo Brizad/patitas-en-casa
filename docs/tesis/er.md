@@ -54,6 +54,7 @@ erDiagram
     varchar clave_idempotencia UK
     varchar version_modelo
     text contacto_cifrado
+    text barrio
   }
   rescatistas {
     text correo PK

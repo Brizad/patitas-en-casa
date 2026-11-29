@@ -169,10 +169,11 @@ def codigos(reportes):
     return [r.codigo for r in reportes]
 
 
-def test_ofertas_solo_de_la_zona_del_rescatista(e):
+def test_528_la_comuna_ya_no_filtra_se_ofrece_a_todos_los_disponibles(e):
+    """#528 (decisión del autor): sin comunas; la bandeja ordena por distancia en el navegador."""
     e.confirmado("COMUNA06", comuna=6)
     e.confirmado("COMUNA02", comuna=2)
-    assert codigos(e.servicio.ofertas(e.disponible(ANA, 6, 7))) == ["COMUNA06"]
+    assert sorted(codigos(e.servicio.ofertas(e.disponible(ANA, 6, 7)))) == ["COMUNA02", "COMUNA06"]
 
 
 def test_sin_zona_el_rescatista_ve_toda_la_ciudad(e):
@@ -186,13 +187,13 @@ def test_reporte_sin_comuna_se_ofrece_a_todos(e):
     assert codigos(e.servicio.ofertas(e.disponible(ANA, 6))) == ["SINCOMUN"]
 
 
-def test_al_confirmar_se_avisa_por_correo_a_los_disponibles_de_la_zona(e):
+def test_al_confirmar_se_avisa_por_correo_a_todos_los_disponibles(e):
     e.disponible(ANA, 6)
-    e.disponible(LUIS, 2)
-    e.disponible(EVA)  # toda la ciudad
+    e.disponible(LUIS, 2)  # #528: su zona antigua ya no lo deja por fuera
+    e.disponible(EVA)
     e.rescates.poner_disponible("no@rescate.co", False)
     e.servicio.alertar_confirmado(e.confirmado("COMUNA06", comuna=6).codigo)
-    assert sorted(d for d, _ in e.notificador.enviados) == [ANA, EVA]
+    assert sorted(d for d, _ in e.notificador.enviados) == sorted([ANA, EVA, LUIS])
     mensaje = e.notificador.para(ANA)[0]
     assert "COMUNA06" in mensaje and "comuna 6" in mensaje
     assert "Calle 8" not in mensaje  # la dirección exacta se entrega al aceptar
@@ -226,17 +227,27 @@ def test_sin_aceptar_se_escala_al_coordinador_una_sola_vez(e, prioridad, minutos
     assert "ESPERA01" in avisos[0] and f"{minutos} min" in avisos[0]
 
 
-def test_al_escalar_se_amplia_a_toda_la_ciudad(e):
+def test_al_escalar_solo_se_avisa_a_coordinacion(e):
+    """#528: a todos los rescatistas ya se les avisó al confirmar; al escalar, al coordinador."""
     e.confirmado("COMUNA06", comuna=6)
     ana = e.disponible(ANA, 6)
     luis = e.disponible(LUIS, 2)
-    assert e.servicio.ofertas(luis) == []
+    assert codigos(e.servicio.ofertas(luis)) == ["COMUNA06"]  # desde el principio
     e.reloj.avanzar(minutes=15)
-    e.servicio.escalar_vencidos()
-    assert codigos(e.servicio.ofertas(luis)) == ["COMUNA06"]
-    assert len(e.notificador.para(LUIS)) == 1  # se le avisa ahora
-    assert e.notificador.para(ANA) == []  # ya se le había avisado al confirmar
+    assert e.servicio.escalar_vencidos() == ["COMUNA06"]
+    assert len(e.notificador.para("coordinadores")) == 1
+    assert e.notificador.para(LUIS) == [] and e.notificador.para(ANA) == []
     assert codigos(e.servicio.ofertas(ana)) == ["COMUNA06"]
+
+
+def test_el_aviso_dice_el_barrio_y_nunca_la_direccion(e):
+    reporte = e.confirmado("BARRIO01", comuna=None)
+    reporte.ubicacion.barrio = "Los Caobos"
+    e.reportes.guardar(reporte)
+    e.disponible(ANA)
+    e.servicio.alertar_confirmado("BARRIO01")
+    (mensaje,) = e.notificador.para(ANA)
+    assert "en Los Caobos" in mensaje and "Calle 8" not in mensaje
 
 
 def test_un_rescate_aceptado_no_se_escala(e):
@@ -336,7 +347,7 @@ def test_api_zona_solo_para_rescatistas(api, correo, esperado):
     assert c.get("/rescatistas/yo", headers=cabeceras).status_code == esperado
 
 
-def test_api_confirmar_un_critico_avisa_a_la_zona_y_la_oferta_muestra_la_comuna(api):
+def test_api_confirmar_un_critico_avisa_a_todos_y_la_oferta_muestra_la_comuna(api):
     c, notificador = api
     ana, luis = sesion(c, ANA), sesion(c, LUIS)
     for cabeceras, comuna in ((ana, 6), (luis, 2)):
@@ -348,13 +359,13 @@ def test_api_confirmar_un_critico_avisa_a_la_zona_y_la_oferta_muestra_la_comuna(
                         headers=sesion(c, "vet@patitas.co"))
     assert confirmado.status_code == 200
     # #63: confirmar ya no envía; deja el aviso pendiente y el procesador lo envía después.
-    assert confirmado.json()["avisos"] == {"programados": 1, "estado": "pendiente"}
+    assert confirmado.json()["avisos"] == {"programados": 2, "estado": "pendiente"}
     assert notificador.enviados == []
     c.app.state.procesador_avisos.procesar()
-    assert [d for d, _ in notificador.enviados] == [ANA]
+    assert sorted(d for d, _ in notificador.enviados) == sorted([ANA, LUIS])  # #528: a todos
     ofertas = c.get("/rescates/ofertas", headers=ana).json()
     assert [(o["codigo"], o["comuna"], o["escalado"]) for o in ofertas] == [(codigo, 6, False)]
-    assert c.get("/rescates/ofertas", headers=luis).json() == []
+    assert [o["codigo"] for o in c.get("/rescates/ofertas", headers=luis).json()] == [codigo]
 
 
 # --- #390: la tarea de fondo sabe cuándo vence el próximo -------------------------

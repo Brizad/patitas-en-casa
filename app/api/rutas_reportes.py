@@ -48,7 +48,8 @@ class ReporteEntrada(BaseModel):
     direccion: str | None = Field(default=None, max_length=config.MAX_CARACTERES_DIRECCION)
     video_segundos: int | None = Field(default=None, ge=0)
     video_mb: float | None = Field(default=None, ge=0)
-    comuna: int | None = Field(default=None, ge=1, le=10)  # HU-06: comunas de Cúcuta
+    comuna: int | None = Field(default=None, ge=1, le=10)  # HU-06; #528: la PWA ya no la envía
+    barrio: str | None = Field(default=None, max_length=config.MAX_CARACTERES_BARRIO)  # #528
     # RF-18 (#111): opcional y con autorización expresa; se guarda cifrado (RNF-08).
     contacto: str | None = Field(default=None, max_length=120)
     autoriza_contacto: bool = False
@@ -223,7 +224,8 @@ def crear_rutas_reportes(ctx: Contexto) -> APIRouter:
         A-02 (#237): máximo REPORTES_MAXIMOS_POR_IP reportes nuevos por IP en la ventana."""
         if clave is None or repositorio.buscar_por_clave(clave) is None:  # reenvío: no cuenta
             contar_reporte(peticion)
-        ubicacion = Ubicacion(datos.latitud, datos.longitud, datos.direccion, datos.comuna)
+        ubicacion = Ubicacion(datos.latitud, datos.longitud, datos.direccion, datos.comuna,
+                              (datos.barrio or "").strip() or None)
         video = (datos.video_segundos, datos.video_mb)
         contacto = contacto_cifrado(datos, cifrador)
         with tracer.start_as_current_span("reportes.registrar") as span:

@@ -49,6 +49,8 @@ PILOTO_HORAS_VIGENCIA = 24
 DUPLICADO_METROS = 200
 DUPLICADO_HORAS = 2
 
+MAX_CARACTERES_BARRIO = 120  # #528: nombre del barrio («Los Caobos (Villa del Rosario)»)
+
 # HU-06 (#46): la zona del rescatista se elige por comunas. El área urbana de Cúcuta tiene
 # 10 comunas.
 COMUNAS_CUCUTA = tuple(range(1, 11))

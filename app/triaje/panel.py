@@ -93,5 +93,7 @@ def actividad(nuevos: Iterable[Reporte], decisiones: Iterable[DecisionTriaje],
 
 def zona(reporte: Reporte) -> str | None:
     """Barrio o zona del reporte, si la tiene (nunca la dirección completa)."""
+    if reporte.ubicacion.barrio:
+        return reporte.ubicacion.barrio
     comuna = reporte.ubicacion.comuna
     return f"Comuna {comuna}" if comuna else None

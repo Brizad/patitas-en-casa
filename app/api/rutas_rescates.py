@@ -72,7 +72,8 @@ def _rescate(rescate: Rescate, reporte: Reporte | None = None) -> dict:
         datos["ubicacion"] = {"latitud": reporte.ubicacion.latitud,
                               "longitud": reporte.ubicacion.longitud,
                               "direccion": reporte.ubicacion.direccion,
-                              "comuna": reporte.ubicacion.comuna}
+                              "comuna": reporte.ubicacion.comuna,
+                              "barrio": reporte.ubicacion.barrio}
     return datos
 
 
@@ -93,6 +94,7 @@ def _ofertas(ctx: Contexto, rescatista: Usuario) -> list[dict]:
         filas.append({
             "codigo": r.codigo, "prioridad": r.prioridad.value, "nivel": orden.nivel(r.prioridad),
             "descripcion": r.descripcion, "comuna": r.ubicacion.comuna,
+            "barrio": r.ubicacion.barrio,
             "escalado": r.codigo in escalados, "esperando_desde": fecha_utc(r.creado_en),
             "atrasado": orden.atrasado(avance, ahora),
             "especie": orden.especie_mencionada(r.descripcion),

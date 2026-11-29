@@ -1,8 +1,11 @@
 """Casos de uso del rescatista (HU-06, RF-05, RF-15, RF-23, RN-08; prototipo P-07 a P-09).
 
-Decisión del autor en #46: zona por comunas de Cúcuta, alerta por correo y escalamiento al
-coordinador si nadie acepta a tiempo (crítico 15 min; alto 30 min según el prototipo). Al
-escalar, el caso se ofrece en toda la ciudad ("se amplía el radio" del prototipo).
+Decisión del autor en #46: alerta por correo y escalamiento al coordinador si nadie acepta a
+tiempo (crítico 15 min; alto 30 min según el prototipo). #528 (decisión del autor): el reporte ya
+no lleva comuna, así que la zona por comunas deja de filtrar: el caso se ofrece y se avisa a todos
+los rescatistas disponibles, y la bandeja los ordena por distancia (haversine) con la ubicación
+que el rescatista comparte en su navegador. El servidor no guarda la ubicación de los disponibles
+(#498: solo la del rescatista asignado mientras va en camino).
 """
 from __future__ import annotations
 
@@ -44,15 +47,12 @@ PRIORIDADES_DE_RESCATE = (Prioridad.CRITICA, Prioridad.ALTA)
 NOMBRE_PRIORIDAD = {Prioridad.CRITICA: "crítico", Prioridad.ALTA: "alto"}
 
 
-def en_zona(reporte: Reporte, comunas: frozenset[int]) -> bool:
-    """Sin zona = toda la ciudad; un reporte sin comuna se ofrece a todos."""
-    comuna = reporte.ubicacion.comuna
-    return not comunas or comuna is None or comuna in comunas
-
-
 def _lugar(reporte: Reporte) -> str:
-    comuna = reporte.ubicacion.comuna
-    return f"en la comuna {comuna}" if comuna else "sin comuna indicada"
+    """Barrio o comuna (los reportes viejos), nunca la dirección: se entrega al aceptar."""
+    u = reporte.ubicacion
+    if u.barrio:
+        return f"en {u.barrio}"
+    return f"en la comuna {u.comuna}" if u.comuna else "(mira la ubicación en el panel)"
 
 
 class RescateNoOfrecido(LookupError):
@@ -142,16 +142,13 @@ class ServicioRescates:
         return self._rescates.esta_disponible(rescatista.correo)
 
     def ofertas(self, rescatista: Usuario) -> list[Reporte]:
-        """Confirmados críticos o altos sin rescatista de su zona (o ya escalados), solo para
-        quien está disponible."""
+        """Confirmados críticos o altos sin rescatista, solo para quien está disponible. #528:
+        a todos (la bandeja los ordena por cercanía)."""
         if not self._rescates.esta_disponible(rescatista.correo):
             return []
         tomados = self._rescates.codigos_tomados()
-        escalados = self._rescates.escalados()
-        zona = self._rescates.zona(rescatista.correo)
         libres = [r for r in self._reportes.confirmados_de_rescate()
-                  if self.se_ofrece(r) and r.codigo not in tomados
-                  and (r.codigo in escalados or en_zona(r, zona))]
+                  if self.se_ofrece(r) and r.codigo not in tomados]
         return ordenar(libres, lambda r: r.prioridad, lambda r: r.creado_en)  # #496
 
     def aceptar(self, rescatista: Usuario, codigo: str) -> tuple[Rescate, Reporte]:
@@ -210,14 +207,13 @@ class ServicioRescates:
         except Exception as error:
             log.error("No se pudo avisar a %s (%s).", destinatario, type(error).__name__)
 
-    def _libres_para_avisar(self, condicion: Callable[[frozenset[int]], bool]) -> list[str]:
-        """Disponibles sin rescate activo (RN-08: no podrían aceptar) que cumplen la
-        condición sobre su zona."""
-        return sorted(correo for correo, zona in self._rescates.disponibles().items()
-                      if condicion(zona) and self._rescates.activo_de(correo) is None)
+    def _libres_para_avisar(self) -> list[str]:
+        """Disponibles sin rescate activo (RN-08: no podrían aceptar). #528: sin filtro de zona."""
+        return sorted(correo for correo in self._rescates.disponibles()
+                      if self._rescates.activo_de(correo) is None)
 
     def avisos_para(self, reporte: Reporte, prioridad: Prioridad) -> list[AvisoNuevo]:
-        """RF-05: un aviso para cada uno de los rescatistas libres de la zona si el reporte
+        """RF-05: un aviso para cada uno de los rescatistas libres (#528: todos) si el reporte
         queda crítico o alto con esa prioridad. El correo no lleva la dirección: se entrega al
         aceptar. No envía nada: decidir a quién avisar y enviar son pasos distintos (II-03)."""
         if prioridad not in PRIORIDADES_DE_RESCATE:
@@ -225,7 +221,7 @@ class ServicioRescates:
         mensaje = (f"Rescate {NOMBRE_PRIORIDAD[prioridad]} {reporte.codigo} {_lugar(reporte)}. "
                    "Entra a Patitas en Casa para aceptarlo.")
         return [AvisoNuevo(correo, mensaje)
-                for correo in self._libres_para_avisar(lambda zona: en_zona(reporte, zona))]
+                for correo in self._libres_para_avisar()]
 
     def alertar_confirmado(self, codigo: str) -> None:
         """Envío directo de los avisos de un reporte ya confirmado (camino anterior a #63)."""
@@ -236,8 +232,8 @@ class ServicioRescates:
             self._avisar(aviso.destinatario, aviso.mensaje)
 
     def escalar_vencidos(self) -> list[str]:
-        """RF-23: sin aceptar a tiempo → aviso al coordinador (una vez) y oferta en toda la
-        ciudad, con aviso a los rescatistas de otras zonas. Devuelve los códigos escalados.
+        """RF-23: sin aceptar a tiempo → aviso al coordinador (una vez). #528: a los rescatistas
+        ya se les avisó a todos al confirmar. Devuelve los códigos escalados.
 
         El tiempo cuenta desde la confirmación del veterinario."""
         return self.revisar_escalamientos()[0]
@@ -279,18 +275,13 @@ class ServicioRescates:
         return escalados, proximo
 
     def avisos_de_escalamiento(self, reporte: Reporte, minutos: int) -> list[AvisoNuevo]:
-        """Aviso al grupo de coordinadores y a los rescatistas libres de otras zonas. No envía."""
+        """Aviso al grupo de coordinadores (#528: los rescatistas ya recibieron el suyo al
+        confirmar, todos). No envía."""
         nombre = NOMBRE_PRIORIDAD[reporte.prioridad]
-        avisos = [AvisoNuevo(
+        return [AvisoNuevo(
             "coordinadores",
             f"Rescate {nombre} {reporte.codigo} sin aceptar hace {minutos} min "
             f"({_lugar(reporte)}). Se ofreció a todos los rescatistas disponibles.")]
-        mensaje = (f"Rescate {nombre} {reporte.codigo} {_lugar(reporte)} sigue sin rescatista. "
-                   "Entra a Patitas en Casa para aceptarlo.")
-        # A los de la zona ya se les avisó al confirmar; ahora se amplía a los demás.
-        avisos += [AvisoNuevo(correo, mensaje)
-                   for correo in self._libres_para_avisar(lambda zona: not en_zona(reporte, zona))]
-        return avisos
 
     # --- #498: ubicación mientras va en camino ----------------------------------------------
 
