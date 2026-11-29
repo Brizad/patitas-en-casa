@@ -2,13 +2,14 @@
    Guarda solo la interfaz (/app/) para que abra sin señal. Las peticiones a /reportes/ siempre
    van a la red y nunca se guardan: por privacidad y para mostrar el estado actual. El reporte
    hecho sin señal lo guarda reportar.js en localStorage, no el service worker (RF-12). */
-const VERSION = 'patitas-pwa-v23';  // #506: Consultar centrado y mensaje sin pastilla (v22: #504; v21: #502)
+const VERSION = 'patitas-pwa-v24';  // #528: barrios sin señal (v23: #506; v22: #504)
 // #428: la hoja y las fuentes de los prototipos también abren sin señal. Las fotos del
 // catálogo (/adopciones/) no se guardan: sin señal, se ven sin ellas.
 const FUENTES = ['/diseno/fuentes/fredoka-latin-wght-normal.woff2',
   '/diseno/fuentes/nunito-latin-wght-normal.woff2'];
 const INTERFAZ = [...FUENTES, './', '/diseno/patitas.css', 'index.html', 'estilos.css', 'app.js',
   'video.js', 'reportar.js', 'pasos.js', 'sonido.js', 'piloto.js', 'icono.svg',
+  'barrios.js', 'barrios.json',  // #528: el autocompletado de barrios también funciona sin señal
   'manifest.webmanifest'];
 
 self.addEventListener('install', (evento) => {
