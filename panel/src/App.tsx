@@ -8,6 +8,7 @@ import Cola from "./Cola";
 import Historial from "./Historial";
 import Indicadores from "./Indicadores";
 import Informes from "./Informes";
+import { Icono } from "./Ilustraciones";
 import { esOtroPortal, textoError } from "./mensajes";
 import { NOMBRE_PANTALLA, Pantalla, pantallasDelRol } from "./navegacion";
 import Refugio from "./Refugio";
@@ -15,6 +16,17 @@ import MisRescates from "./MisRescates";
 import Piloto from "./Piloto";
 import Rescatista from "./Rescatista";
 import Despertando from "./Despertando";
+import "./entradas.css";
+import NavEntrada from "./NavEntrada";
+import gatoAvion from "./img/personal/gato-avion.jpg";
+import gatoAvionW from "./img/personal/gato-avion.webp";
+
+/** #520: los roles que entran por aquí, con su color (solo informan: el rol lo da la cuenta). */
+const ROLES_ENTRADA = [["Veterinaria", "#FBD9E3"], ["Rescate", "#FFD23F"], ["Coordinación", "#E9E2FF"],
+  ["Administración", "#D7F0DC"], ["Alcaldía", "#D6E8F7"]] as const;
+const ICONO_CORREO = "M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM3 7l9 6 9-6";
+const ICONO_CANDADO = "M7 11h10a3 3 0 0 1 3 3v4a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3zM8 11V7a4 4 0 0 1 8 0v4";
+const ICONO_ESCUDO = "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4";
 
 /** Íconos del menú (trazos de 24×24, como los del prototipo). */
 const ICONO_PANTALLA: Record<Pantalla, string> = {
@@ -137,24 +149,47 @@ function EntrarPersonal({ alEntrar, alAdoptar }: {
     }
   }
 
+  // #520: como la entrada del adoptante (crema con manchas y el nav en pastillas), en dos columnas
+  // en el computador; en el celular, la imagen arriba. Mismo inicio de sesión y misma puerta (#486).
   return (
-    <main className="acceso">
+    <main className="acceso entrada-personal">
       <Despertando />
-      <form className="ds-tarjeta inicio" onSubmit={entrar}>
-        <img src="/app/icono.svg" alt="" width="56" height="56" className="logo" />
-        <h1>Entrar como personal del refugio</h1>
-        <p className="ds-suave">Veterinarios, rescatistas, coordinación, administración y Alcaldía.</p>
-        <label>Correo<input type="email" value={correo} required autoComplete="username"
-          onChange={(e) => setCorreo(e.target.value)} /></label>
-        <label>Contraseña<input type="password" value={clave} required
-          autoComplete="current-password" onChange={(e) => setClave(e.target.value)} /></label>
-        {error && <p className="ds-msg ds-msg--error" role="alert">{error}
-          {otroPortal && <> <button type="button" className="enlace" onClick={alAdoptar}>
-            Ir a «Adoptar»</button></>}</p>}
-        <button className="principal" disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}</button>
-        <p><button type="button" className="enlace" onClick={alAdoptar}>
-          ¿Quieres adoptar? Entra por la zona de adopción</button></p>
-      </form>
+      <span className="ep-mancha ep-mancha--lila" aria-hidden="true" />
+      <span className="ep-mancha ep-mancha--menta" aria-hidden="true" />
+      <NavEntrada hacia="adoptar" />
+      <div className="ep-cuerpo">
+        <section>
+          <span className="ep-pastilla">Equipo del refugio</span>
+          <h1>¡Hola de nuevo! Sigamos cuidándolos</h1>
+          <p className="ep-sub">Entra con tu cuenta del refugio para ver tus casos de hoy.</p>
+          <ul className="ep-roles" aria-label="Entran por aquí">
+            {ROLES_ENTRADA.map(([rol, color]) => (
+              <li key={rol}><i style={{ background: color }} aria-hidden="true" />{rol}</li>))}
+          </ul>
+          <form className="ep-form" onSubmit={entrar}>
+            <label htmlFor="ep-correo">Correo</label>
+            <div className="ep-campo"><Icono d={ICONO_CORREO} grosor={2.2} />
+              <input id="ep-correo" type="email" value={correo} required autoComplete="username"
+                placeholder="tu.correo@refugio.co" onChange={(e) => setCorreo(e.target.value)} /></div>
+            <label htmlFor="ep-clave">Contraseña</label>
+            <div className="ep-campo"><Icono d={ICONO_CANDADO} grosor={2.2} />
+              <input id="ep-clave" type="password" value={clave} required autoComplete="current-password"
+                onChange={(e) => setClave(e.target.value)} /></div>
+            {error && <p className="ds-msg ds-msg--error" role="alert">{error}
+              {otroPortal && <> <button type="button" className="enlace" onClick={alAdoptar}>
+                Ir a «Adoptar»</button></>}</p>}
+            <button className="ep-entrar" disabled={enviando}>{enviando ? "Entrando…" : "Entrar"}
+              <i aria-hidden="true">→</i></button>
+            <p className="ep-seg"><Icono d={ICONO_ESCUDO} tam={16} grosor={2.2} />
+              Solo para personal autorizado del refugio.</p>
+          </form>
+        </section>
+        <figure className="ep-arte">
+          <picture><source srcSet={gatoAvionW} type="image/webp" />
+            <img src={gatoAvion} alt="" width={736} height={414} decoding="async" /></picture>
+          <figcaption>Cada caso cuenta<small>Gracias por estar aquí por ellos.</small></figcaption>
+        </figure>
+      </div>
     </main>
   );
 }
