@@ -1,0 +1,89 @@
+/* Entradas renovadas (#520), como docs/prototipo/entradas-renovadas.html: el nav en pastillas de la
+   entrada del adoptante (también «Entrar» y «Crear») y la entrada del personal. Siempre en claro.
+   Selectores con .ds delante: ganan a los botones y campos genéricos del sistema y del adoptante. */
+
+/* ---------- nav en pastillas ---------- */
+.ds .nav-entrada { position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; padding: 18px 40px; }
+.ds .nav-entrada a { text-decoration: none; color: #2B2340; }
+.ds .nav-entrada .nav-marca { display: inline-flex; align-items: center; gap: 9px; min-height: 44px;
+  padding: 7px 18px 7px 9px; background: #FFF8EE; border: 2.5px solid #2B2340; border-radius: 999px;
+  box-shadow: 3px 3px 0 #2B2340; font: 700 19px/1 'Fredoka Variable', 'Fredoka', system-ui, sans-serif; }
+.nav-marca-huella, .nav-ir-icono { display: grid; place-items: center; flex: none; width: 32px; height: 32px;
+  border: 2px solid #2B2340; border-radius: 50%; }
+.nav-marca-huella { background: #FBD9E3; }
+.ds .nav-entrada .nav-ir { display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+  padding: 8px 8px 8px 16px; background: #FFFFFF; border: 2.5px solid #2B2340; border-radius: 999px;
+  box-shadow: 3px 3px 0 #2B2340; font: 600 15px/1.15 'Fredoka Variable', 'Fredoka', system-ui, sans-serif; }
+.nav-ir-texto { display: flex; flex-direction: column; gap: 2px; text-align: right; }
+.nav-ir-texto small { display: block; font: 700 12px/1 'Nunito Variable', 'Nunito', system-ui, sans-serif; color: #5a5170; }
+.nav-ir-icono--lila { background: #E9E2FF; }
+.nav-ir-icono--rosa { background: #FBD9E3; }
+.ds .nav-entrada :is(.nav-marca, .nav-ir) { transition: translate .12s ease, box-shadow .12s ease; }
+.ds .nav-entrada :is(.nav-marca, .nav-ir):hover { translate: -1px -1px; box-shadow: 4px 4px 0 #2B2340; }
+.ds .nav-entrada :is(.nav-marca, .nav-ir):focus-visible { outline: 3px solid #7A5AF8; outline-offset: 3px; }
+@media (max-width: 600px) {
+  .ds .nav-entrada { padding: 14px; }
+  .ds .nav-entrada .nav-marca { gap: 7px; padding: 5px 12px 5px 6px; font-size: 15px; }
+  .nav-marca-huella { width: 26px; height: 26px; }
+  .ds .nav-entrada .nav-ir { gap: 0; padding: 5px; min-width: 44px; justify-content: center; }
+  .nav-ir-texto { display: none; }
+}
+/* En la entrada del adoptante el nav reemplaza a su barra: ocupa el mismo lugar, encima de las hojas. */
+.acceso-adop .nav-entrada { flex: none; }
+
+/* ---------- entrada del personal ---------- */
+.entrada-personal { position: relative; min-height: 100vh; min-height: 100dvh; overflow: hidden; background: #FFF8EE;
+  color: #2B2340; font: 500 16px/1.4 'Nunito Variable', 'Nunito', system-ui, sans-serif; }
+.entrada-personal *, .entrada-personal *::before, .entrada-personal *::after { box-sizing: border-box; }
+.ep-mancha { position: absolute; z-index: 0; border-radius: 50%; pointer-events: none; }
+.ep-mancha--lila { width: 340px; height: 320px; left: -150px; top: -130px; background: #E9E2FF; }
+.ep-mancha--menta { width: 280px; height: 260px; right: -110px; bottom: -130px; background: #D7F0DC; }
+.ep-cuerpo { position: relative; z-index: 3; display: grid; grid-template-columns: 480px 1fr; gap: 20px; align-items: center;
+  max-width: 1180px; margin: 0 auto; padding: 10px 40px 40px; min-height: calc(100vh - 90px); }
+.ds .ep-pastilla { display: inline-block; padding: 6px 14px; background: #E9E2FF; border: 2.5px solid #2B2340;
+  border-radius: 999px; box-shadow: 3px 3px 0 #2B2340; font-weight: 800; font-size: 14px; }
+.ds .entrada-personal h1 { margin: 16px 0 10px; font: 700 48px/1.02 'Fredoka Variable', 'Fredoka', system-ui, sans-serif; }
+.ep-sub { margin: 0 0 16px; color: #5a5170; font-size: 16.5px; }
+.ep-roles { display: flex; flex-wrap: wrap; gap: 7px; margin: 0 0 20px; padding: 0; list-style: none; }
+.ep-roles li { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; background: #FFFFFF;
+  border: 2px solid #2B2340; border-radius: 999px; font-weight: 800; font-size: 13px; }
+.ep-roles i { width: 10px; height: 10px; border: 2px solid #2B2340; border-radius: 50%; }
+.ds .ep-form { padding: 24px; background: #FFFFFF; border: 3px solid #2B2340; border-radius: 26px; box-shadow: 6px 6px 0 #2B2340; }
+.ds .ep-form label { display: block; margin: 0 0 6px; font-weight: 800; font-size: 14px; }
+.ds .ep-campo { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding: 0 14px; background: #FFF8EE;
+  border: 2.5px solid #2B2340; border-radius: 16px; }
+.ds .ep-campo:focus-within { outline: 3px solid #7A5AF8; outline-offset: 2px; }
+.ep-campo svg { flex: none; }
+.ds .ep-campo input { flex: 1; min-width: 0; min-height: 48px; margin: 0; padding: 0; border: 0; border-radius: 0;
+  background: transparent; font: 600 15px 'Nunito Variable', 'Nunito', system-ui, sans-serif; color: #2B2340; outline: none; }
+.ds .ep-campo input::placeholder { color: #5a5170; opacity: 1; }
+.ds .entrada-personal button.ep-entrar { display: flex; align-items: center; justify-content: space-between; width: 100%;
+  min-height: 58px; margin-top: 6px; padding: 9px 9px 9px 24px; background: #2B2340; color: #FFFFFF; border: 0;
+  border-radius: 999px; box-shadow: 4px 5px 0 #7A5AF8; font: 700 19px 'Fredoka Variable', 'Fredoka', system-ui, sans-serif;
+  transition: translate .12s ease, box-shadow .12s ease; }
+.ds .entrada-personal button.ep-entrar:hover:not(:disabled) { background: #3D2A8C; translate: -1px -1px; box-shadow: 5px 6px 0 #7A5AF8; }
+.ep-entrar i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #E9E2FF;
+  color: #2B2340; font-style: normal; }
+.ep-seg { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; color: #5a5170; font-size: 12.5px; font-weight: 700; }
+.ds .ep-form .ds-msg { margin: 0 0 12px; padding: 10px 14px; }
+.ep-arte { position: relative; margin: 0; text-align: center; }
+/* La foto, nunca más ancha que su tamaño real (736 px), fundida con el fondo (la máscara del prototipo). */
+.ep-arte img { display: block; width: 100%; max-width: 736px; height: auto; aspect-ratio: 736 / 414; margin: 0 auto;
+  --lados: linear-gradient(to right, transparent 0, rgba(0, 0, 0, .4) 6%, #000 16%, #000 84%, rgba(0, 0, 0, .4) 94%, transparent);
+  --arriba-abajo: linear-gradient(to bottom, transparent 0, #000 14%, #000 94%, transparent);
+  -webkit-mask-image: var(--lados), var(--arriba-abajo); -webkit-mask-composite: source-in;
+  mask-image: var(--lados), var(--arriba-abajo); mask-composite: intersect; }
+.ep-arte figcaption { margin-top: -6px; font: 700 22px 'Fredoka Variable', 'Fredoka', system-ui, sans-serif; }
+.ep-arte figcaption small { display: block; margin-top: 4px; font: 600 15px 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  color: #5a5170; }
+@media (max-width: 900px) {
+  .ep-cuerpo { grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 0; padding: 0 16px 30px; }
+  .ep-arte { order: -1; }
+  .ep-arte figcaption { display: none; }
+  .ds .entrada-personal h1 { font-size: 34px; }
+  .ds .ep-form { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds .nav-entrada :is(.nav-marca, .nav-ir), .ds .entrada-personal button.ep-entrar { transition: none; }
+}

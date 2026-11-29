@@ -7,8 +7,9 @@ import { problemaContrasena } from "./apiAdmin";
 import { AnimalPublicado, catalogo, registrarAdoptante } from "./apiAdopcion";
 import Cargando from "./Cargando";
 import CatalogoEnFilas from "./CatalogoEnFilas";
-import { FLECHA, Huella, Icono } from "./Ilustraciones";
+import { FLECHA, Icono } from "./Ilustraciones";
 import { esOtroPortal, textoError } from "./mensajes";
+import NavEntrada from "./NavEntrada";
 import PaisajeEntrada from "./PaisajeEntrada";
 
 export type VistaAcceso = "inicio" | "entrar" | "crear" | "animales";
@@ -38,12 +39,8 @@ export default function AccesoAdoptante({ vista, alCambiar, alEntrar }: {
         <span className="mancha mancha--rosa" /><span className="mancha mancha--lila" />
         <span className="mancha mancha--menta" /><span className="mancha mancha--amarillo" />
       </div>
-      <header className="adop-barra">
-        <a className="adop-marca" href="/"><Huella tam={28} color="#E8508A" />
-          <span className="h adop-marca-texto acceso-marca">Patitas en Casa</span></a>
-        <button className="adop-enlace adop-enlace--suave" onClick={() => alCambiar("personal")}>
-          ¿Trabajas en el refugio?</button>
-      </header>
+      {/* #520: logo y «¿Trabajas en el refugio?» en pastillas sólidas, también en «Entrar» y «Crear». */}
+      <NavEntrada hacia="personal" />
       <main className="adop-contenido entrada-adop">
         {vista === "inicio" && <Opciones alCambiar={alCambiar} />}
         {vista === "entrar" && <Entrar alCambiar={alCambiar} alEntrar={alEntrar} />}

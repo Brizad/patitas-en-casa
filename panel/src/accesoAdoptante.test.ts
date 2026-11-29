@@ -26,7 +26,11 @@ describe("entrada del adoptante (arreglos, parte B)", () => {
     expect(acceso).toContain("Soy nuevo");
     expect(acceso).toContain("Ver los animales sin cuenta");
     expect(acceso).not.toMatch(/Panel del personal|Entrar como personal/);
-    expect(pantallas["./App.tsx"]).toContain("Entrar como personal del refugio");
+    // #520 (decisión del autor): el nav en pastillas dice «Entrar como personal» solo como enlace a esa puerta.
+    expect(acceso).toContain('<NavEntrada hacia="personal" />');
+    expect(pantallas["./NavEntrada.tsx"]).toContain('"¿Trabajas en el refugio?", abajo: "Entrar como personal"');
+    expect(pantallas["./App.tsx"]).toContain("¡Hola de nuevo! Sigamos cuidándolos");
+    expect(pantallas["./App.tsx"]).toContain('<NavEntrada hacia="adoptar" />');
   });
 
   it("al crear la cuenta entra directo (inicia sesión con lo que escribió)", () => {

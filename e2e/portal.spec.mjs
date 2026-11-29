@@ -30,7 +30,7 @@ test("la cuenta del personal no entra por la puerta del adoptante", async ({ pag
   await expect(page.getByRole("alert")).toContainText("Esta cuenta es del personal del refugio.");
   await expect(page.getByRole("button", { name: "Salir" })).toHaveCount(0);
   await page.getByRole("button", { name: "Ir a «¿Trabajas en el refugio?»" }).click();
-  await expect(page.getByRole("heading", { name: "Entrar como personal del refugio" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "¡Hola de nuevo! Sigamos cuidándolos" })).toBeVisible();
 });
 
 test("el servidor no entrega token con el portal equivocado", async ({ request }) => {
