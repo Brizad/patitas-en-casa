@@ -4,7 +4,7 @@
 import { expect, test } from "@playwright/test";
 
 const CLAVE = process.env.PATITAS_DEMO_CONTRASENA;
-const NIVELES = ["Urgente", "Alta", "Normal"];
+const NIVELES = ["urgente", "alta", "normal"];
 
 test.beforeAll(() => {
   if (!CLAVE) throw new Error("Falta PATITAS_DEMO_CONTRASENA (ver docs/aprende/e2e.md).");
@@ -23,17 +23,38 @@ for (const [ancho, alto] of [[1440, 900], [390, 844]]) {
   test(`${ancho} px: la cola va por nivel, con resumen, pestañas y espera`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: alto });
     await entrar(page, "veterinaria");
-    await expect(page.locator(".resumen-cola")).toHaveText(/^Por revisar: \d+ · Urgentes: \d+ · Atrasados: \d+$/);
+    // #522: las 4 tarjetas de resumen con números reales (o «—» si no llegó el dato).
+    const kpis = page.locator(".vet-kpi");
+    await expect(kpis).toHaveCount(4);
+    for (const [i, nombre] of ["Por revisar", "Críticos", "Atrasados (+72 h)", "Revisados hoy"].entries()) {
+      await expect(kpis.nth(i)).toContainText(nombre);
+      await expect(kpis.nth(i).locator("b")).toHaveText(/^(\d+|—)$/);
+    }
+    const porRevisar = Number(await kpis.nth(0).locator("b").innerText());
+    await expect(page.locator(".tarjeta-caso")).toHaveCount(porRevisar); // el número es la lista
+    await expect(page.locator(".lateral-n")).toHaveText(String(porRevisar)); // y el contador del menú
     for (const nombre of [/Por revisar/, /Atrasados/, /Revisados hoy/]) {
       await expect(page.getByRole("tab", { name: nombre })).toBeVisible();
     }
-    const niveles = await page.locator(".tarjeta-caso .nivel").allInnerTexts();
+    const niveles = await page.locator(".tarjeta-caso").evaluateAll((casos) => casos.map((c) => c.dataset.nivel));
     expect(niveles.length).toBeGreaterThan(0);
     const rangos = niveles.map((n) => NIVELES.indexOf(n));
     expect(rangos).toEqual([...rangos].sort((a, b) => a - b)); // Urgente > Alta > Normal
     const espera = page.locator(".tarjeta-caso .espera").first();
-    await expect(espera).toHaveText(/^hace /);
+    await expect(espera).toHaveText(/^\d+ (min|h|d)$/);
     await expect(espera).toHaveAttribute("title", /\d{4}/); // fecha exacta al pasar el mouse
+    // #522: el buscador filtra por código en el cliente (sin pedir nada al servidor).
+    const primero = (await page.locator(".tarjeta-caso code").first().innerText()).trim();
+    await page.getByPlaceholder("Buscar por código o barrio…").fill(primero.toLowerCase());
+    await expect(page.locator(".tarjeta-caso")).toHaveCount(1);
+    await page.getByPlaceholder("Buscar por código o barrio…").fill("");
+    // #522: en el celular, el detalle ocupa la pantalla y «Volver a la cola» regresa.
+    if (ancho < 900) {
+      await page.locator(".tarjeta-caso").first().click();
+      await expect(page.locator(".vet-detalle")).toHaveCSS("position", "fixed");
+      await page.getByRole("button", { name: "Volver a la cola" }).click();
+      await expect(page.locator(".vet-detalle--vacio")).toBeHidden();
+    }
     await page.getByRole("tab", { name: /Revisados hoy/ }).click();
     await expect(page.locator(".pestanas-bandeja [aria-selected='true']")).toHaveText("Revisados hoy");
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

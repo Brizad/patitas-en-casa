@@ -16,6 +16,9 @@ const ANCHOS = [360, 1440];
 test.skip(process.platform !== "linux", "Las capturas base son de Linux (CI); ver docs/aprende/e2e.md");
 
 async function comparar(page, nombre, mascaras = []) {
+  // #522: el ratón se queda donde estaba «Entrar»; si cae sobre una tarjeta, la captura sale con su
+  // :hover y depende de dónde esté ese botón. Se lleva a la esquina antes de comparar.
+  await page.mouse.move(0, 0);
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(`${nombre}.png`, {
@@ -35,8 +38,9 @@ async function entrar(page, usuario) {
 
 // Pantalla de inicio de cada rol y lo que en ella cambia entre corridas.
 const ROLES = [
-  // #496: la espera («hace N min») y el mapa (teselas de la red) cambian entre corridas.
-  ["veterinaria", "veterinario-cola", ["code", ".espera"]],
+  // #496: la espera («hace N min») y el mapa (teselas de la red) cambian entre corridas. #522: también
+  // la fecha de hoy, «hace N min» de cada caso y las barras de la semana (dependen del día).
+  ["veterinaria", "veterinario-cola", ["code", ".espera", ".vet-fecha", ".caso-t small", ".vet-semana", ".vet-tot"]],
   ["coordinador", "coordinador-refugio", []],
   ["rescatista", "rescatista-ofertas", ["code", ".oferta-datos", ".mapa-casos"]],
   ["adoptante", "adoptante-catalogo", []],

@@ -43,11 +43,23 @@ export default function Confirmar({ token, reporte, alTerminar }: {
     void enviar(elegida, elegida === propuesta ? undefined : texto.trim());
   }
 
+  // #522: los 4 niveles grandes eligen la prioridad. La sugerida se confirma con «Confirmar»; otra
+  // abre el mismo ajuste de siempre (con su justificación). No hay acciones nuevas.
+  function elegirNivel(p: Prioridad) {
+    setElegida(p);
+    setAjustando(p !== propuesta);
+  }
   return (
     <div className="confirmar">
+      <div className="niveles" role="group" aria-label="Prioridad">
+        {PRIORIDADES.map((p) => (
+          <button key={p} type="button" className={`nivel-btn nivel-btn--${p}`}
+            aria-pressed={(ajustando ? elegida : propuesta) === p} onClick={() => elegirNivel(p)}>
+            {NOMBRE_PRIORIDAD[p]}</button>))}
+      </div>
       <div className="acciones">
         <button className="principal" disabled={enviando} onClick={() => void enviar()}>
-          Confirmar {NOMBRE_PRIORIDAD[propuesta].toLowerCase()}
+          <span aria-hidden="true">✓ </span>Confirmar {NOMBRE_PRIORIDAD[propuesta].toLowerCase()}
         </button>
         <button aria-expanded={ajustando} onClick={() => setAjustando(!ajustando)}>
           Ajustar prioridad…

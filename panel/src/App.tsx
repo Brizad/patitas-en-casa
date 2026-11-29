@@ -35,6 +35,7 @@ export default function App() {
   const [token, setToken] = useState<string | null>(null);
   const [cuenta, setCuenta] = useState<Cuenta | null>(null);
   const [pantalla, setPantalla] = useState<Pantalla | null>(null);
+  const [porRevisar, setPorRevisar] = useState(0); // #522: contador del menú (lo cuenta la cola)
   if (!token || !cuenta) {
     return <InicioSesion alEntrar={(t, c) => {
       setToken(t); setCuenta(c); setPantalla(pantallasDelRol(c.rol)[0] ?? null);
@@ -44,10 +45,11 @@ export default function App() {
   // #420: el adoptante tiene su propia vista («Elige a tu compañero»), sin la barra del personal.
   if (cuenta.rol === "adoptante") return <Adoptante token={token} nombre={cuenta.nombre} alSalir={salir} />;
   const pantallas = pantallasDelRol(cuenta.rol);
+  const esVet = cuenta.rol === "veterinario"; // #522: su panel renovado (los demás roles no cambian)
   // #432: como el prototipo del personal, menú lateral oscuro en el computador y compacto en el
   // celular. Mismas pantallas, mismos permisos: solo cambia la forma.
   return (
-    <main className="panel personal">
+    <main className={`panel personal${esVet ? " personal--vet" : ""}`}>
       {/* D-08: el primer Tab ofrece ir directo a la cola sin recorrer la barra. */}
       {pantalla === "cola" && <a className="ds-saltar" href="#cola">Saltar a la cola</a>}
       <Despertando />
@@ -60,20 +62,25 @@ export default function App() {
               <button key={p} aria-current={p === pantalla ? "page" : undefined}
                 onClick={() => setPantalla(p)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONO_PANTALLA[p]} /></svg>
-                {NOMBRE_PANTALLA[p]}</button>))}
+                {NOMBRE_PANTALLA[p]}
+                {esVet && p === "cola" && porRevisar > 0 && (
+                  <span className="lateral-n" aria-label={`${porRevisar} por revisar`}>{porRevisar}</span>)}</button>))}
           </nav>)}
         <div className="lateral-cuenta">
           <img className="icono-rol" src={`/diseno/roles/${cuenta.rol}.svg`} alt="" width="36" height="36" />
           <span className="quien"><strong>{cuenta.nombre}</strong><span className="rol">{cuenta.rol}</span></span>
+          {esVet && <span className="lateral-turno"><i aria-hidden="true" />En turno</span>}
           <button onClick={salir}>Salir</button>
         </div>
       </aside>
       <div className="contenido">
-        <header className="encabezado">
-          <p className="saludo">Buen turno</p>  {/* fijo: la captura e2e no cambia con la hora */}
-          <h1>{pantalla ? NOMBRE_PANTALLA[pantalla] : "Panel"}</h1>
-        </header>
-      {pantalla === "cola" && <Cola token={token} cuenta={cuenta} />}
+        {/* #522: la cola trae su propio saludo con la fecha, el buscador y «Actualizar». */}
+        {pantalla !== "cola" && (
+          <header className="encabezado">
+            <p className="saludo">Buen turno</p>  {/* fijo: la captura e2e no cambia con la hora */}
+            <h1>{pantalla ? NOMBRE_PANTALLA[pantalla] : "Panel"}</h1>
+          </header>)}
+      {pantalla === "cola" && <Cola token={token} cuenta={cuenta} alContar={setPorRevisar} />}
       {pantalla === "historial" && <Historial token={token} />}
       {pantalla === "rescates" && <Rescatista token={token} correo={cuenta.correo} />}
       {pantalla === "mis_rescates" && <MisRescates token={token} />}
