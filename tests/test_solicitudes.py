@@ -29,6 +29,10 @@ def h(c, correo):
 
 @pytest.fixture
 def c():
+    return refugio_con_canela()
+
+
+def refugio_con_canela():
     """Un refugio con Canela publicada y una adoptante con perfil completo."""
     usuarios = RepositorioUsuariosEnMemoria()
     ServicioUsuarios(usuarios).registrar("coord@patitas.co", "Coord", Rol.COORDINADOR, CLAVE)

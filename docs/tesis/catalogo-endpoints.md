@@ -2,7 +2,7 @@
 
 # Catálogo de endpoints
 
-90 rutas de la API, leídas de la app real (`crear_app`). **Quién** sale de `exigir_rol` (401 sin sesión, 403 con otro rol). **Códigos**: el de éxito, los que la ruta lanza con `HTTPException` (también en las funciones auxiliares que llama), 401/403 por la sesión, 422 si tiene parámetros o cuerpo que validar y, en el video, todos los que puede lanzar su servicio (`VideoRechazado`; no todos aplican a cada ruta). Además, cualquier petición con cuerpo de más de 1 MB recibe 413 (A-01). **Requisitos**: los que cita el código de la ruta.
+91 rutas de la API, leídas de la app real (`crear_app`). **Quién** sale de `exigir_rol` (401 sin sesión, 403 con otro rol). **Códigos**: el de éxito, los que la ruta lanza con `HTTPException` (también en las funciones auxiliares que llama), 401/403 por la sesión, 422 si tiene parámetros o cuerpo que validar y, en el video, todos los que puede lanzar su servicio (`VideoRechazado`; no todos aplican a cada ruta). Además, cualquier petición con cuerpo de más de 1 MB recibe 413 (A-01). **Requisitos**: los que cita el código de la ruta.
 
 | Método | Ruta | Quién | Códigos | Requisitos |
 |---|---|---|---|---|
@@ -28,6 +28,7 @@
 | POST | `/refugio/animales/{animal_id}/foto` | coordinador | 201, 401, 403, 413, 415, 422 | RF-25 |
 | GET | `/adopciones/recomendaciones` | adoptante | 200, 401, 403 | RF-09, RN-05 |
 | POST | `/adopciones/solicitudes` | adoptante | 201, 401, 403, 422 | RF-27, RN-10 |
+| POST | `/adopciones/solicitudes/{solicitud_id}/cancelacion` | adoptante | 200, 401, 403, 422 | — |
 | GET | `/adopciones/solicitudes/mias` | adoptante | 200, 401, 403 | — |
 | GET | `/refugio/solicitudes` | coordinador | 200, 401, 403 | — |
 | GET | `/refugio/jornada/propuesta` | coordinador | 200, 401, 403 | RF-28, RN-16 |

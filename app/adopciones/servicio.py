@@ -50,6 +50,10 @@ class SolicitudYaDecidida(Exception):
     pass
 
 
+class SolicitudAjena(PermissionError):
+    """#520: la solicitud es de otro adoptante."""
+
+
 class RestriccionDura(ValueError):
     pass
 
@@ -89,8 +93,23 @@ class ServicioAdopciones:
                               mensaje=mensaje.strip(), estado=EstadoSolicitud.PENDIENTE,
                               creada_en=self._reloj())
         if not self._repositorio.crear_solicitud(solicitud):
-            raise SolicitudRepetida("Ya tienes una solicitud pendiente por este animal.")
+            raise SolicitudRepetida("Ya tienes una solicitud abierta por este animal.")
         return solicitud
+
+    def cancelar(self, adoptante: Usuario, solicitud_id: int,
+                 motivo: str | None = None) -> Solicitud:
+        """#520: el adoptante retira SU solicitud mientras sigue abierta (pendiente o con
+        visita). El motivo es opcional; queda en el historial y lo ve el coordinador."""
+        solicitud = self._repositorio.solicitud(solicitud_id)
+        if solicitud is None:
+            raise SolicitudNoEncontrada(f"No existe la solicitud {solicitud_id}.")
+        if adoptante.rol != Rol.ADOPTANTE or solicitud.adoptante != adoptante.correo:
+            raise SolicitudAjena("Solo puedes cancelar tus propias solicitudes.")
+        motivo = (motivo or "").strip() or None
+        if not self._repositorio.cancelar(solicitud_id, adoptante.correo, motivo,
+                                          self._reloj()):
+            raise SolicitudYaDecidida("Esta solicitud ya fue decidida y no se puede cancelar.")
+        return self._repositorio.solicitud(solicitud_id)
 
     def decidir(self, coordinador: Usuario, solicitud_id: int, aprobar: bool,
                 razon: str | None = None) -> Solicitud:

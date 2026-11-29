@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from app.adopciones.modelos import (
     ABIERTAS,
     CAMPOS_EDITABLES,
+    RAZON_OTRA_APROBADA,
     Energia,
     EstadoPublicacion,
     EstadoSolicitud,
@@ -158,8 +159,16 @@ class RepositorioAdopcionesPostgres:
             ).values(estado=EstadoPublicacion.RETIRADA.value)).rowcount == 1
 
     def crear_solicitud(self, solicitud: Solicitud) -> bool:
+        # #520: una abierta (pendiente o con visita) del mismo adoptante por el mismo animal
+        # impide otra. Dos pendientes a la vez las sigue frenando el índice único parcial.
+        abierta = select(solicitudes.c.id).where(
+            solicitudes.c.animal_id == solicitud.animal_id,
+            solicitudes.c.adoptante == solicitud.adoptante,
+            solicitudes.c.estado.in_([e.value for e in ABIERTAS]))
         try:
             with self._motor.begin() as conexion:
+                if conexion.execute(abierta.limit(1)).first() is not None:
+                    return False
                 solicitud.id = conexion.execute(insertar(solicitudes).values(
                     animal_id=solicitud.animal_id, adoptante=solicitud.adoptante,
                     mensaje=solicitud.mensaje, estado=solicitud.estado.value,
@@ -167,6 +176,15 @@ class RepositorioAdopcionesPostgres:
         except IntegrityError:
             return False  # índice único parcial: ya había una pendiente
         return True
+
+    def cancelar(self, solicitud_id: int, adoptante: str, motivo: str | None,
+                 momento: datetime) -> bool:
+        with self._motor.begin() as conexion:
+            return conexion.execute(update(solicitudes).where(
+                solicitudes.c.id == solicitud_id, solicitudes.c.adoptante == adoptante,
+                solicitudes.c.estado.in_([e.value for e in ABIERTAS])).values(
+                estado=EstadoSolicitud.CANCELADA.value, decidida_por=adoptante,
+                decidida_en=momento, razon=motivo)).rowcount == 1
 
     def solicitudes(self) -> list[Solicitud]:
         with self._motor.connect() as conexion:
@@ -206,7 +224,7 @@ class RepositorioAdopcionesPostgres:
                     solicitudes.c.animal_id == animal_id,
                     solicitudes.c.estado.in_([e.value for e in ABIERTAS])).values(
                     estado=EstadoSolicitud.RECHAZADA.value, decidida_por=por,
-                    decidida_en=momento, razon="Se aprobó otra solicitud para este animal."))
+                    decidida_en=momento, razon=RAZON_OTRA_APROBADA))
                 conexion.execute(update(publicaciones).where(
                     publicaciones.c.animal_id == animal_id).values(
                     estado=EstadoPublicacion.ADOPTADO.value))
@@ -250,11 +268,6 @@ class RepositorioAdopcionesPostgres:
         return None if f is None else _seguimiento(f)
 
 
-def _seguimiento(f) -> Seguimiento:
-    return Seguimiento(id=f["id"], solicitud_id=f["solicitud_id"], dia=f["dia"],
-                       programado_para=f["programado_para"], realizado_en=f["realizado_en"],
-                       nota=f["nota"], registrado_por=f["registrado_por"])
-
     def pedir_visita(self, solicitud_id: int, por: str, nota: str, momento: datetime) -> bool:
         with self._motor.begin() as conexion:
             cambio = conexion.execute(update(solicitudes).where(
@@ -284,6 +297,12 @@ def _seguimiento(f) -> Seguimiento:
         except SinCupo:
             return None
         return True
+
+
+def _seguimiento(f) -> Seguimiento:
+    return Seguimiento(id=f["id"], solicitud_id=f["solicitud_id"], dia=f["dia"],
+                       programado_para=f["programado_para"], realizado_en=f["realizado_en"],
+                       nota=f["nota"], registrado_por=f["registrado_por"])
 
 
 def _perfil(f) -> PerfilAdoptante:
