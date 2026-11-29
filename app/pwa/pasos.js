@@ -10,7 +10,6 @@
   const sonar = (nombre) => window.PatitasSonido && window.PatitasSonido.tocar(nombre);
   const reporte = window.PatitasReporte;
   const descripcion = $('descripcion');
-  const comuna = $('comuna');
   let paso = 1;
 
   // --- Validación por paso: solo el 1 y el 2 son obligatorios; el 4 revisa el permiso ---
@@ -83,7 +82,6 @@
   document.addEventListener('patitas:limpio', () => {
     paso = 1;
     for (const boton of document.querySelectorAll('.sintoma')) boton.setAttribute('aria-pressed', 'false');
-    elegirComuna('');
     pintar(false);
   });
   document.addEventListener('patitas:codigo', () => sonar('enviado'));
@@ -121,17 +119,6 @@
     });
   }
 
-  // --- Paso 2: las comunas son botones; el <select> oculto es el que lee reportar.js ---
-  function elegirComuna(valor) {
-    comuna.value = valor;
-    for (const boton of document.querySelectorAll('.comuna')) {
-      boton.setAttribute('aria-pressed', String(boton.dataset.comuna === valor));
-    }
-  }
-  for (const boton of document.querySelectorAll('.comuna')) {
-    boton.addEventListener('click', () => { elegirComuna(boton.dataset.comuna); sonar('tic'); });
-  }
-
   // --- Paso 4: resumen antes de enviar --------------------------------------------------
   function fila(nombre, valor) {
     const dt = document.createElement('dt');
@@ -141,11 +128,12 @@
     return [dt, dd];
   }
   function resumen() {
-    const lugar = reporte.ubicacion() ? 'Ubicación por GPS' : ($('direccion').value.trim() || '—');
+    // #528: lo escrito o el barrio elegido; si solo hay pin o GPS, se dice así.
+    const lugar = $('direccion').value.trim() || (reporte.ubicacion() ? 'Ubicación en el mapa' : '—');
     const video = reporte.video();
     $('resumen').replaceChildren(
       ...fila('Qué pasa', descripcion.value.trim() || '—'),
-      ...fila('Dónde', lugar + (comuna.value ? ' · Comuna ' + comuna.value : '')),
+      ...fila('Dónde', lugar),
       ...fila('Video', video ? 'Sí, ' + video.segundos + ' segundos' : 'Sin video'));
   }
 

@@ -34,7 +34,9 @@ def test_la_csp_no_admite_dominios_externos(c):  # noqa: F811
     for ruta in ("/", "/app/"):
         politica = c.get(ruta).headers["content-security-policy"]
         directivas = dict(d.strip().split(" ", 1) for d in politica.split(";") if d.strip())
-        assert directivas["script-src"] == "'self'" and directivas["connect-src"] == "'self'"
+        assert directivas["script-src"] == "'self'"
+        # #528: la única salida es Photon (direcciones de «Reportar»), sin cookies ni Referer.
+        assert directivas["connect-src"] == "'self' https://photon.komoot.io"
         assert "unsafe-eval" not in politica and "lottiefiles" not in politica
 
 

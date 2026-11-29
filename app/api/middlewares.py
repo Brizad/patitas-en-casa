@@ -30,7 +30,10 @@ POLITICA_PWA = ("default-src 'self'; script-src 'self'; style-src 'self'; "
                 # #430: el mapa (Leaflet) pide teselas de OpenStreetMap; solo imágenes, solo ese
                 # servidor. Ningún script ni estilo viene de fuera.
                 "img-src 'self' blob: https://tile.openstreetmap.org; media-src blob:; "
-                "connect-src 'self'; manifest-src 'self'; worker-src 'self'; "
+                # #528: el autocompletado de direcciones de «Reportar» consulta Photon (sin
+                # cookies ni Referer); nada más sale de la página.
+                "connect-src 'self' https://photon.komoot.io; "
+                "manifest-src 'self'; worker-src 'self'; "
                 "base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 
 # A-01 (#235): el video, la vista previa y las fotos llegan por partes y tienen su propio tope.

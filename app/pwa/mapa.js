@@ -1,7 +1,7 @@
 /* Mapa del paso «¿Dónde está?» (#430): Leaflet (copia local en vendor/leaflet, licencia BSD-2) con
    teselas de OpenStreetMap, gratis y sin clave. Un pin que se arrastra o se mueve tocando el mapa
    pone la latitud y la longitud con la misma función que el GPS (reportar.js); «Usar mi GPS»
-   centra el mapa y mueve el pin. La dirección y la comuna siguen igual.
+   centra el mapa y mueve el pin. #528: el barrio elegido en barrios.js también lo mueve.
    El mapa es una ayuda: sin conexión, si Leaflet no cargó o si las teselas fallan, se oculta y el
    paso funciona igual con el GPS o la dirección. Nunca bloquea el envío. Las teselas no se guardan
    en el service worker (sw.js solo guarda /app/ y /diseno/). */
@@ -10,7 +10,7 @@
 
   const CUCUTA = [7.8939, -72.5078];
   const TESELAS = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-  const ATRIBUCION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  const ATRIBUCION = '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, ODbL';
   // #498: el mapa del seguimiento (seguimiento-mapa.js) usa la misma capa y las mismas opciones.
   window.PatitasTeselas = { url: TESELAS, opciones: { maxZoom: 19, attribution: ATRIBUCION,
     referrerPolicy: 'strict-origin-when-cross-origin' } };
