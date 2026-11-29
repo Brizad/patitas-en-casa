@@ -31,6 +31,9 @@ from app.adopciones.fotos import (
     tipo_de_imagen,
 )
 from app.adopciones.modelos import (
+    ABIERTAS,
+    MAX_MOTIVO_CANCELACION,
+    RAZON_OTRA_APROBADA,
     Energia,
     EstadoPublicacion,
     EstadoSolicitud,
@@ -50,6 +53,7 @@ from app.adopciones.servicio import (
     SeguimientoNoAceptado,
     SeguimientoNoValido,
     SinCupoParaDevolucion,
+    SolicitudAjena,
     SolicitudNoEncontrada,
     SolicitudRepetida,
     SolicitudYaDecidida,
@@ -123,9 +127,13 @@ class PublicacionEntrada(BaseModel):
     peso_adulto_kg: Peso = None
 
 
-def _publicacion(p: Publicacion, con_foto: set[int] = frozenset()) -> dict:
+def _publicacion(p: Publicacion, con_foto: set[int] = frozenset(),
+                 en_proceso: set[int] = frozenset()) -> dict:
     foto = f"/adopciones/animales/{p.animal_id}/foto" if p.animal_id in con_foto else None
-    return {"foto": foto,"animal_id": p.animal_id, "nombre": p.nombre, "especie": p.especie,
+    # #520: «En proceso de adopción» = al menos una solicitud abierta. Solo el sí o el no:
+    # ni cuántas ni de quién (RN-14).
+    return {"foto": foto, "en_proceso": p.animal_id in en_proceso, "animal_id": p.animal_id,
+            "nombre": p.nombre, "especie": p.especie,
             "descripcion": p.descripcion, "tamano": p.tamano.value, "energia": p.energia.value,
             "edad_meses": p.edad_meses, "apto_ninos": p.apto_ninos,
             "apto_otros_animales": p.apto_otros_animales, "necesita_patio": p.necesita_patio,
@@ -138,6 +146,10 @@ def _publicacion(p: Publicacion, con_foto: set[int] = frozenset()) -> dict:
 class SolicitudEntrada(BaseModel):
     animal_id: int
     mensaje: str = Field(default="", max_length=1000)
+
+
+class CancelacionEntrada(BaseModel):
+    motivo: str | None = Field(default=None, max_length=MAX_MOTIVO_CANCELACION)  # opcional
 
 
 def _compatibilidad(c: Compatibilidad) -> dict:
@@ -297,8 +309,15 @@ def _recomendaciones(ctx: Contexto, adoptante: Usuario) -> list[dict] | JSONResp
     if not perfil.habilitado():  # #516, RN-10: con «Ahora no» al seguimiento no hay matches
         return _sin_seguimiento(SeguimientoNoAceptado(MENSAJE_SIN_SEGUIMIENTO))
     con_foto = ctx.repositorio_fotos.con_foto()  # #422: antes las recomendaciones no la traían
-    return [{**_publicacion(a, con_foto), **_compatibilidad(c)}
+    en_proceso = _en_proceso(ctx)
+    return [{**_publicacion(a, con_foto, en_proceso), **_compatibilidad(c)}
             for a, c in recomendar(perfil, ctx.repositorio_adopciones.disponibles())]
+
+
+def _en_proceso(ctx: Contexto) -> set[int]:
+    """#520: animales con al menos una solicitud abierta (pendiente o con visita)."""
+    return {s.animal_id for s in ctx.repositorio_adopciones.solicitudes()
+            if s.estado in ABIERTAS}
 
 
 def _mis_solicitudes(ctx: Contexto, adoptante: Usuario) -> list[dict]:
@@ -311,7 +330,12 @@ def _mis_solicitudes(ctx: Contexto, adoptante: Usuario) -> list[dict]:
         p = repositorio.publicacion(s.animal_id)
         filas.append({"id": s.id, "animal_id": s.animal_id, "estado": s.estado.value,
                       "creada_en": fecha_utc(s.creada_en),
-                      "nombre": p.nombre if p else None, "especie": p.especie if p else None})
+                      "nombre": p.nombre if p else None, "especie": p.especie if p else None,
+                      # #520: su propio motivo al cancelar y si se cerró porque otro hogar
+                      # fue aprobado (el único rechazo que se le explica).
+                      "motivo": s.razon if s.estado == EstadoSolicitud.CANCELADA else None,
+                      "otro_hogar": s.estado == EstadoSolicitud.RECHAZADA
+                      and s.razon == RAZON_OTRA_APROBADA})
     return filas
 
 
@@ -367,6 +391,7 @@ def _solicitud_del_refugio(ctx: Contexto, solicitud_id: int, coordinador: Usuari
 ERRORES_SOLICITAR = {PerfilIncompleto: 422, AnimalNoDisponible: 404, SolicitudRepetida: 409}
 ERRORES_DECIDIR = {SolicitudNoEncontrada: 404, SolicitudYaDecidida: 409, RestriccionDura: 409,
                    RazonInvalida: 422}
+ERRORES_CANCELAR = {SolicitudNoEncontrada: 404, SolicitudAjena: 403, SolicitudYaDecidida: 409}
 ERRORES_VISITA = {SolicitudYaDecidida: 409, RazonInvalida: 422}
 ERRORES_DEVOLUCION = {SolicitudYaDecidida: 409, SinCupoParaDevolucion: 409, RazonInvalida: 422}
 
@@ -500,8 +525,9 @@ def _rutas_del_catalogo(rutas: APIRouter, ctx: Contexto) -> None:
     @rutas.get("/adopciones/animales")
     def catalogo_de_adopcion():
         """Público: animales disponibles. Sin datos del refugio ni de personas (RN-14)."""
-        con_foto = repositorio_fotos.con_foto()
-        return [_publicacion(p, con_foto) for p in ctx.repositorio_adopciones.disponibles()]
+        con_foto, en_proceso = repositorio_fotos.con_foto(), _en_proceso(ctx)
+        return [_publicacion(p, con_foto, en_proceso)
+                for p in ctx.repositorio_adopciones.disponibles()]
 
     @rutas.get("/adopciones/animales/{animal_id}/foto")
     def foto_del_animal(animal_id: int):
@@ -538,6 +564,17 @@ def _rutas_de_solicitudes(rutas: APIRouter, ctx: Contexto) -> None:
         except SeguimientoNoAceptado as error:  # #516: 403, no 422
             return _sin_seguimiento(error)
         return {"id": s.id, "animal_id": s.animal_id, "estado": s.estado.value}
+
+    @rutas.post("/adopciones/solicitudes/{solicitud_id}/cancelacion")
+    def cancelar_solicitud(solicitud_id: int, peticion: Request,
+                           datos: CancelacionEntrada | None = None,
+                           adoptante: Usuario = adoptante_actual):
+        """#520: el adoptante cancela SU solicitud si sigue abierta (403 si es de otro, 409 si
+        ya se decidió). Después puede volver a solicitar al mismo animal."""
+        motivo = datos.motivo if datos else None
+        s = _traducir(ERRORES_CANCELAR, adopciones.cancelar, adoptante, solicitud_id, motivo)
+        _cambio(peticion, None, {"estado": s.estado.value})
+        return {"id": s.id, "estado": s.estado.value, "motivo": s.razon}
 
     @rutas.get("/adopciones/solicitudes/mias")
     def mis_solicitudes(adoptante: Usuario = adoptante_actual):

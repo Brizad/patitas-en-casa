@@ -8,6 +8,7 @@ from typing import Protocol
 from app.adopciones.modelos import (
     ABIERTAS,
     CAMPOS_EDITABLES,
+    RAZON_OTRA_APROBADA,
     EstadoPublicacion,
     EstadoSolicitud,
     PerfilAdoptante,
@@ -57,7 +58,13 @@ class RepositorioAdopciones(Protocol):
         ...
 
     def crear_solicitud(self, solicitud: Solicitud) -> bool:
-        """Asigna solicitud.id. False si el adoptante ya tiene una pendiente por ese animal."""
+        """Asigna solicitud.id. False si el adoptante ya tiene una abierta (pendiente o con
+        visita) por ese animal (#520: las cerradas, también las canceladas, no cuentan)."""
+        ...
+
+    def cancelar(self, solicitud_id: int, adoptante: str, motivo: str | None,
+                 momento: datetime) -> bool:
+        """#520: abierta → cancelada, solo si es de ese adoptante. False si no."""
         ...
 
     def solicitudes(self) -> list[Solicitud]:
@@ -159,10 +166,18 @@ class RepositorioAdopcionesEnMemoria:
 
     def crear_solicitud(self, solicitud: Solicitud) -> bool:
         if any(s.animal_id == solicitud.animal_id and s.adoptante == solicitud.adoptante
-               and s.estado == EstadoSolicitud.PENDIENTE for s in self._solicitudes):
+               and s.estado in ABIERTAS for s in self._solicitudes):
             return False
         solicitud.id = len(self._solicitudes) + 1
         self._solicitudes.append(replace(solicitud))
+        return True
+
+    def cancelar(self, solicitud_id: int, adoptante: str, motivo: str | None,
+                 momento: datetime) -> bool:
+        s = next((s for s in self._solicitudes if s.id == solicitud_id), None)
+        if s is None or s.adoptante != adoptante or s.estado not in ABIERTAS:
+            return False
+        self._decidir(s, EstadoSolicitud.CANCELADA, adoptante, momento, motivo)
         return True
 
     def solicitudes(self) -> list[Solicitud]:
@@ -193,7 +208,7 @@ class RepositorioAdopcionesEnMemoria:
         for otra in self._solicitudes:
             if otra.animal_id == s.animal_id and otra.estado in ABIERTAS:
                 self._decidir(otra, EstadoSolicitud.RECHAZADA, por, momento,
-                              "Se aprobó otra solicitud para este animal.")
+                              RAZON_OTRA_APROBADA)
         self._publicaciones[s.animal_id].estado = EstadoPublicacion.ADOPTADO
         if self._cupos is not None:
             self._cupos.egresar(s.animal_id, MotivoEgreso.ADOPCION)

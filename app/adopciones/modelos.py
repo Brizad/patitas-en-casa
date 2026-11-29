@@ -103,6 +103,13 @@ class EstadoSolicitud(StrEnum):
     APROBADA = "aprobada"
     RECHAZADA = "rechazada"
     DEVUELTA = "devuelta"  # RF-10, RN-13 (#113): el animal volvió al refugio
+    CANCELADA = "cancelada"  # #520: el adoptante la retiró mientras seguía abierta
+
+
+# #520: al aprobar una, las demás abiertas del animal se cierran con este motivo. Es el único
+# motivo de rechazo que ve el adoptante (los que escribe el coordinador no se le muestran).
+RAZON_OTRA_APROBADA = "Se aprobó otra solicitud para este animal."
+MAX_MOTIVO_CANCELACION = 300
 
 
 # Se pueden aprobar o rechazar (la visita previa todavía no es una decisión final).
