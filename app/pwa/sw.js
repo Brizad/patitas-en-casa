@@ -2,7 +2,7 @@
    Guarda solo la interfaz (/app/) para que abra sin señal. Las peticiones a /reportes/ siempre
    van a la red y nunca se guardan: por privacidad y para mostrar el estado actual. El reporte
    hecho sin señal lo guarda reportar.js en localStorage, no el service worker (RF-12). */
-const VERSION = 'patitas-pwa-v24';  // #528: barrios sin señal (v23: #506; v22: #504)
+const VERSION = 'patitas-pwa-v25';  // #532: se actualiza sola (v24: #528; v23: #506)
 // #428: la hoja y las fuentes de los prototipos también abren sin señal. Las fotos del
 // catálogo (/adopciones/) no se guardan: sin señal, se ven sin ellas.
 const FUENTES = ['/diseno/fuentes/fredoka-latin-wght-normal.woff2',
@@ -12,9 +12,12 @@ const INTERFAZ = [...FUENTES, './', '/diseno/patitas.css', 'index.html', 'estilo
   'barrios.js', 'barrios.json',  // #528: el autocompletado de barrios también funciona sin señal
   'manifest.webmanifest'];
 
+// #532: la copia se baja del servidor (cache: 'reload'), nunca de la caché HTTP del navegador:
+// antes podía guardar la versión vieja dentro de la nueva.
 self.addEventListener('install', (evento) => {
-  evento.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(INTERFAZ)));
-  self.skipWaiting();
+  evento.waitUntil(caches.open(VERSION).then((cache) => cache.addAll(
+    INTERFAZ.map((url) => new Request(url, { cache: 'reload' })))));
+  self.skipWaiting();  // la versión nueva no espera a que se cierren las pestañas
 });
 
 self.addEventListener('activate', (evento) => {
@@ -28,7 +31,11 @@ self.addEventListener('fetch', (evento) => {
   const esInterfaz = url.origin === self.location.origin && !url.pathname.startsWith('/reportes/')
     && (url.pathname.startsWith('/app/') || url.pathname.startsWith('/diseno/'));
   if (evento.request.method !== 'GET' || !esInterfaz) return;  // la red decide
-  // Red primero (versión nueva si hay señal); sin señal, la copia guardada.
-  evento.respondWith(fetch(evento.request).catch(() => caches.match(evento.request)
+  // Red primero (versión nueva si hay señal), siempre preguntando al servidor (#532: 'no-cache');
+  // sin señal, la copia guardada. Una navegación no admite opciones: se pide por su dirección.
+  const red = evento.request.mode === 'navigate'
+    ? fetch(evento.request.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : fetch(evento.request, { cache: 'no-cache' });
+  evento.respondWith(red.catch(() => caches.match(evento.request, { ignoreSearch: true })
     .then((guardada) => guardada || caches.match('index.html'))));
 });

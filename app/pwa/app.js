@@ -372,9 +372,37 @@
   window.addEventListener('hashchange', segunLaDireccion);
   segunLaDireccion();
 
+  // #532: cuando llega una versión nueva del service worker, toma el control sola (skipWaiting y
+  // clients.claim en sw.js) y la página se recarga UNA vez. Si hay un reporte a medias no se
+  // recarga: se avisa «Hay una versión nueva · Actualizar». Sin bucles: solo con un controlador
+  // anterior (la primera instalación no recarga) y una sola vez por página.
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => { /* la app funciona igual */ });
+    const habiaVersion = Boolean(navigator.serviceWorker.controller);
+    let recargando = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!habiaVersion || recargando) return;
+      if (reporteAMedias()) { $('aviso-version').hidden = false; return; }
+      recargando = true;
+      window.location.reload();
     });
+    $('actualizar-version').addEventListener('click', () => {
+      recargando = true;
+      window.location.reload();
+    });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((registro) => {
+        // Al volver a la pestaña se pregunta si hay versión nueva (un celular la deja abierta días).
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') registro.update().catch(() => {});
+        });
+      }).catch(() => { /* la app funciona igual */ });
+    });
+  }
+
+  /** Hay algo escrito o adjunto en «Reportar» que se perdería al recargar. */
+  function reporteAMedias() {
+    const descripcion = $('descripcion');
+    return Boolean((descripcion && descripcion.value.trim()) || ($('direccion') && $('direccion').value.trim())
+      || (window.PatitasReporte && (window.PatitasReporte.ubicacion() || window.PatitasReporte.video())));
   }
 })();

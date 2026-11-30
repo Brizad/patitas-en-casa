@@ -268,7 +268,7 @@ def test_si_el_servidor_tarda_la_pwa_dice_que_esta_despertando():
 
 def test_el_service_worker_cambia_de_version_para_que_llegue_la_pantalla_nueva():
     sw = (CARPETA_PWA / "sw.js").read_text(encoding="utf-8")
-    assert "patitas-pwa-v24" in sw  # #528
+    assert "patitas-pwa-v25" in sw  # #532
     assert "'barrios.js', 'barrios.json'" in sw  # sin señal también sugiere barrios
 
 
