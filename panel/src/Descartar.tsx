@@ -42,7 +42,7 @@ export default function Descartar({ token, reporte, alTerminar }: {
           <label>Motivo
             <select value={motivo}
               onChange={(e) => setMotivo(e.target.value as "falso" | "duplicado")}>
-              <option value="falso">Falso o no verificable</option>
+              <option value="falso">Reporte falso (no se pudo verificar)</option>
               <option value="duplicado">Duplicado de otro reporte</option>
             </select></label>
           {motivo === "duplicado" && (

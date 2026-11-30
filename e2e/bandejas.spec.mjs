@@ -97,3 +97,19 @@ test("el ciudadano ve su lugar en la cola y la hora de cada paso", async ({ page
   await expect(page.locator("#res-nivel")).toBeHidden(); // la prioridad, solo después del triaje
   await expect(page.locator("#res-pasos li.hecho .detalle").first()).toHaveText(/\d{1,2}:\d{2}/);
 });
+
+// #532: lo que vio el detector del teléfono llega al veterinario: la etiqueta en la cola y, en el
+// detalle, las barras de calidad del video.
+test("el veterinario ve lo que vio el detector del teléfono", async ({ page, request }) => {
+  const deteccion = { animal: "perro", confianza: 0.87, cajas: [], video_visible: 0.7, video_luz: 0.8,
+    video_nitidez: 0.6, video_duracion: 0.4 };
+  const r = await request.post("/reportes", reporteApi({
+    descripcion: "Perro con una pata lastimada junto a la tienda, no apoya la pata", deteccion }));
+  const { codigo } = await r.json();
+  await entrar(page, "veterinaria");
+  const tarjeta = page.locator("button.item", { hasText: codigo });
+  await expect(tarjeta.locator(".vet-det")).toHaveText("✓ Perro detectado (87 %)");
+  await tarjeta.click();
+  await expect(page.getByText("Lo que vio el detector del teléfono")).toBeVisible();
+  await expect(page.getByRole("meter", { name: "Animal visible" })).toHaveAttribute("aria-valuenow", "70");
+});

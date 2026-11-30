@@ -11,7 +11,7 @@ import { FotoPrivada } from "./Evidencias";
 import { Huella, Icono } from "./Ilustraciones";
 import { NOMBRE_PRIORIDAD, etiquetaEstado, faltaJustificacion, haceCuanto, textoError } from "./mensajes";
 import {
-  Evento, Semana, actividadReciente, esperaCorta, fechaDeHoy, filtrarCola, miSemana, nombreCorto, queEs,
+  Evento, Semana, actividadReciente, esperaCorta, etiquetaDeteccion, fechaDeHoy, filtrarCola, miSemana, nombreCorto, queEs,
   resumenCola, zonaDe,
 } from "./panelVet";
 
@@ -153,6 +153,7 @@ function TarjetaCaso({ token, r, elegido, alElegir }: {
   const zona = zonaDe(r.ubicacion);
   const que = queEs(r);
   const revisar = r.estado === "requiere_revision" || r.estado === "sin_clasificar";
+  const detector = etiquetaDeteccion(r.deteccion);  // #532
   return (
     <button className={`item tarjeta-caso${elegido ? " activo" : ""}`} data-nivel={r.nivel}
       onClick={alElegir} aria-pressed={elegido}>
@@ -164,6 +165,7 @@ function TarjetaCaso({ token, r, elegido, alElegir }: {
         <small>{zona ? `${zona} · ` : ""}{haceCuanto(r.creado_en)}
           {revisar ? ` · ${etiquetaEstado(r.estado, r.prioridad)}` : ""}
           {r.posibles_duplicados.length > 0 ? " · posible duplicado" : ""}</small>
+        {detector && <span className={`vet-det vet-det--${detector.bien ? "si" : "no"}`}>{detector.texto}</span>}
       </span>
       <span className={`espera espera--${colorEspera(r.creado_en)}`} title={fechaExacta(r.creado_en)}>
         {esperaCorta(r.creado_en)}</span>

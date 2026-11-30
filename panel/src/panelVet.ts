@@ -1,7 +1,7 @@
 // Panel del veterinario (#522): llamadas de solo lectura y funciones puras (probadas con vitest).
 // Todo sale del sistema: si no hay dato, «—» o no se muestra. El orden de la cola lo decide el
 // servidor; aquí solo se cuenta, se filtra y se da formato.
-import { ReporteEnCola, pedir } from "./api";
+import { Deteccion, ReporteEnCola, pedir } from "./api";
 import { SIN_DATO, ZONA_HORARIA, esDeHoy, textoEspecie } from "./bandejas";
 
 export interface Semana {
@@ -116,4 +116,21 @@ export const EVENTO: Record<TipoEvento, { titulo: string; estado: string; color:
 export function tituloEvento(e: Evento): string {
   if (e.tipo === "informe" && e.fotos) return `Informe con ${e.fotos} ${e.fotos === 1 ? "foto" : "fotos"}`;
   return EVENTO[e.tipo].titulo;
+}
+
+/** #532: la etiqueta de la cola: «✓ Perro detectado (87 %)» o «⚠ Sin animal detectado». Sin
+ *  resultado (reportes de antes o el detector no cargó en el teléfono), nada. */
+export function etiquetaDeteccion(d: Deteccion | null | undefined): { texto: string; bien: boolean } | null {
+  if (!d || d.animal === "sin_analizar") return null;
+  if (d.animal === "ninguno") return { texto: "⚠ Sin animal detectado", bien: false };
+  const pct = d.confianza === null ? "" : ` (${Math.round(d.confianza * 100)} %)`;
+  return { texto: `✓ ${d.animal === "perro" ? "Perro" : "Gato"} detectado${pct}`, bien: true };
+}
+
+/** #532: las barras de calidad del video (0 a 100), solo las que trae. */
+export function barrasCalidad(d: Deteccion | null | undefined): { nombre: string; valor: number }[] {
+  if (!d?.video) return [];
+  const v = d.video;
+  return ([["Animal visible", v.visible], ["Luz", v.luz], ["Nitidez", v.nitidez], ["Duración", v.duracion]] as const)
+    .filter(([, n]) => n !== null).map(([nombre, n]) => ({ nombre, valor: Math.round((n as number) * 100) }));
 }
