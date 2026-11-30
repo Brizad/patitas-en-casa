@@ -4,6 +4,7 @@
 // coordinador registra el ingreso con el código → historial y «Mis rescates» → seguimiento.
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
+import { puntoYFoto } from "./reportar-comun.mjs";
 
 const CLAVE = process.env.PATITAS_DEMO_CONTRASENA;
 const TELEFONO = { width: 390, height: 844 };
@@ -54,9 +55,7 @@ test("el ciudadano reporta desde el teléfono y recibe su código", async ({ pag
   await page.goto("/app/#reportar");
   await page.locator("#descripcion").fill(DESCRIPCION);
   await page.getByRole("button", { name: "Siguiente" }).click(); // #428: 4 pasos
-  await page.locator("#direccion").fill("Avenida Libertadores con calle 10, Cúcuta");
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  await page.getByRole("button", { name: "Saltar este paso" }).click();
+  await puntoYFoto(page, "Avenida Libertadores con calle 10"); // #532: punto y foto
   await sinScrollHorizontal(page);
   await page.getByRole("button", { name: "Enviar reporte" }).click();
   await expect(page.locator("#codigo-grande")).toBeVisible();

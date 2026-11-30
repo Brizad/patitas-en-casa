@@ -49,6 +49,9 @@ PILOTO_HORAS_VIGENCIA = 24
 DUPLICADO_METROS = 200
 DUPLICADO_HORAS = 2
 
+# #532: zona de atención (Cúcuta, Villa del Rosario, Los Patios y El Zulia): el punto del reporte
+# debe caer en este recuadro. El mismo de la PWA (app/pwa/reportar.js) y de la búsqueda en Photon.
+AREA_ATENCION = {"sur": 7.72, "norte": 8.30, "oeste": -72.62, "este": -72.38}
 MAX_CARACTERES_BARRIO = 120  # #528: nombre del barrio («Los Caobos (Villa del Rosario)»)
 
 # HU-06 (#46): la zona del rescatista se elige por comunas. El área urbana de Cúcuta tiene

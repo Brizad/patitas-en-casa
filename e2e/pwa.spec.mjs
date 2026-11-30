@@ -2,6 +2,7 @@
 // «sin conexión» solo sin señal (H-2) y el aviso de arranque en frío de Render.
 // Corre después de aspecto, flujo y piloto (orden alfabético): crea un reporte de más.
 import { expect, test } from "@playwright/test";
+import { puntoYFoto } from "./reportar-comun.mjs";
 
 test.use({ viewport: { width: 360, height: 800 } });
 
@@ -20,9 +21,7 @@ test("H-1: «¡Gracias por avisar!» dice qué hacer mientras llega ayuda, sin l
   await page.goto("/app/#reportar");
   await page.locator("#descripcion").fill("Perro atropellado convulsionando en la avenida, sangra mucho");
   await page.getByRole("button", { name: "Siguiente" }).click(); // #428: 4 pasos
-  await page.locator("#direccion").fill("Avenida Libertadores con calle 10, Cúcuta");
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  await page.getByRole("button", { name: "Saltar este paso" }).click(); // sin video
+  await puntoYFoto(page, "Avenida Libertadores con calle 10"); // #532: punto y foto
   await page.getByRole("button", { name: "Enviar reporte" }).click();
   await expect(page.getByRole("heading", { name: "¡Gracias por avisar!" })).toBeVisible();
   const consejos = page.locator("#mientras-llega");

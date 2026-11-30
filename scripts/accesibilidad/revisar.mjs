@@ -10,12 +10,14 @@
 // Navegador: Chrome instalado (A11Y_CANAL=msedge para Edge, CHROME_PATH para Lighthouse).
 // Sale con código 1 si hay alguna falla. Deja el detalle en informe.json.
 import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import AxeBuilder from "@axe-core/playwright";
 import * as chromeLauncher from "chrome-launcher";
 import lighthouse from "lighthouse";
 import { chromium } from "playwright-core";
 
 const BASE = process.argv[2] ?? "http://127.0.0.1:8765";
+const FOTO = fileURLToPath(new URL("../../app/pwa/fotos/reportar-perrito.jpg", import.meta.url)); // #532
 const CLAVE = process.env.PATITAS_DEMO_CONTRASENA;
 const CANAL = process.env.A11Y_CANAL ?? "chrome";
 const ETIQUETAS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
@@ -92,9 +94,13 @@ async function reportar(pagina) {
   await pagina.locator("#descripcion").fill("Perro herido en la calle, cojea y no se levanta bien");
   await pagina.locator("#paso-siguiente").click(); // #428: el reporte va en 4 pasos
   await revisar(pagina, "PWA · Reportar · Dónde");
-  await pagina.locator("#direccion").fill("Barrio La Playa, calle 10");
+  // #532: vale el punto (un barrio elegido mueve el pin) y hace falta una foto o un video.
+  await pagina.locator("#direccion").fill("caobos");
+  await pagina.getByRole("option", { name: "Los Caobos · Cúcuta" }).click();
   await pagina.locator("#paso-siguiente").click();
-  await revisar(pagina, "PWA · Reportar · Video");
+  await revisar(pagina, "PWA · Reportar · Foto o video");
+  await pagina.locator("#foto").setInputFiles(FOTO);
+  await pagina.locator("#info-foto").filter({ hasText: "Foto lista" }).waitFor();
   await pagina.locator("#paso-siguiente").click();
   await revisar(pagina, "PWA · Reportar · Aviso");
   await pagina.locator('#reporte button[type="submit"]').click();

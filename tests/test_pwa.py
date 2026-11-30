@@ -122,7 +122,7 @@ def test_528_barrio_o_direccion_es_un_combobox_accesible_con_su_ayuda(c):
                      r'aria-controls="sugerencias"', html)
     assert '<ul class="sugerencias" id="sugerencias" role="listbox"' in html
     assert '<input type="hidden" id="barrio" name="barrio">' in html
-    assert "Escribe el barrio o la dirección y lo marcamos en el mapa." in html
+    assert "Un barrio o una referencia. Si eliges una sugerencia, movemos el pin allí." in html
     assert 'src="barrios.js"' in html and "comuna" not in html.lower()
 
 
@@ -268,7 +268,7 @@ def test_si_el_servidor_tarda_la_pwa_dice_que_esta_despertando():
 
 def test_el_service_worker_cambia_de_version_para_que_llegue_la_pantalla_nueva():
     sw = (CARPETA_PWA / "sw.js").read_text(encoding="utf-8")
-    assert "patitas-pwa-v25" in sw  # #532
+    assert "patitas-pwa-v26" in sw  # #532
     assert "'barrios.js', 'barrios.json'" in sw  # sin señal también sugiere barrios
 
 
@@ -549,3 +549,24 @@ def test_foto_opcional_reducida_y_sin_exif_con_la_clave_del_reporte(c):
     assert "const LADO_MAXIMO = 1280;" in js and "const PESO_OBJETIVO = 200 * 1024;" in js
     assert "createImageBitmap(archivo, { imageOrientation: 'from-image' })" in js
     assert "'/foto'" in js and "'Idempotency-Key': clave" in js
+
+
+def test_532_la_zona_de_la_pwa_es_la_misma_del_servidor():
+    from app import config
+
+    js = (CARPETA_PWA / "reportar.js").read_text(encoding="utf-8")
+    a = config.AREA_ATENCION
+    assert (f"const AREA = {{ sur: {a['sur']:.2f}, norte: {a['norte']:.2f}, "
+            f"oeste: {a['oeste']:.2f}, este: {a['este']:.2f} }};") in js
+    barrios = (CARPETA_PWA / "barrios.js").read_text(encoding="utf-8")
+    assert f"bbox={a['oeste']},{a['sur']:.2f},{a['este']},{a['norte']:.2f}" in barrios  # Photon
+
+
+def test_532_paso_3_foto_o_video_obligatorio_y_texto_de_los_pasos(c):
+    html = c.get("/app/").text
+    assert "Los tres primeros son obligatorios; el aviso es opcional." in html
+    assert "Solo el primero y el segundo" not in html and "Saltar este paso" not in html
+    assert 'id="titulo-paso-3" tabindex="-1">Foto o video</h2>' in html
+    pasos = (CARPETA_PWA / "pasos.js").read_text(encoding="utf-8")
+    assert "if (n === 3) return reporte.validarEvidencia(enfocar);" in pasos
+    assert "$('paso-siguiente').disabled = Boolean(falta);" in pasos
