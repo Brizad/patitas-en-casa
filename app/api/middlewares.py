@@ -111,6 +111,20 @@ def instalar_despertador(app: FastAPI, de_fondo: list[TareaDeFondo]) -> None:
 COMMIT_DESPLEGADO = os.environ.get("RENDER_GIT_COMMIT", "").strip()
 
 
+# #532: tipos de la interfaz que cambian con cada versión (los del panel compilado llevan un hash
+# en el nombre y no necesitan esto).
+_TIPOS_INTERFAZ = ("text/html", "text/javascript", "application/javascript", "text/css",
+                   "application/manifest+json")
+
+
+def _es_interfaz(ruta: str, tipo: str) -> bool:
+    """#532: sin Cache-Control el navegador guardaba el HTML y el JS de la PWA por heurística y el
+    service worker leía de esa copia vieja. «no-cache» deja guardarlos (la PWA abre sin señal),
+    pero obliga a preguntar al servidor (ETag) antes de usarlos: la versión nueva llega sola."""
+    vistas = ruta in ("/", "/panel", "/panel/", "/panel/index.html")
+    return (vistas or ruta.startswith(("/app", "/inicio/"))) and tipo.startswith(_TIPOS_INTERFAZ)
+
+
 def poner_cabeceras(peticion: Request, respuesta):
     """Cabeceras de seguridad de toda respuesta (#121, ASVS 8.2.1 y 14.4)."""
     # Prueba de punta a punta (#121, OWASP ZAP): en todas las respuestas, HTTPS por un año
@@ -128,8 +142,11 @@ def poner_cabeceras(peticion: Request, respuesta):
     respuesta.headers.setdefault("X-Frame-Options", "DENY")
     # ASVS 8.2.1: los datos de la API (reportes, personas, sesiones) no se guardan en el
     # navegador ni en proxies. Lo que ya dice cómo guardarse (fotos, estáticos) no cambia.
-    if respuesta.headers.get("content-type", "").startswith("application/json"):
+    tipo = respuesta.headers.get("content-type", "")
+    if tipo.startswith("application/json"):
         respuesta.headers.setdefault("Cache-Control", "no-store")
+    elif _es_interfaz(peticion.url.path, tipo):
+        respuesta.headers.setdefault("Cache-Control", "no-cache")
     if peticion.url.path == "/" or peticion.url.path.startswith(("/app", "/panel",
                                                               "/inicio", "/diseno")):
         respuesta.headers["Content-Security-Policy"] = POLITICA_PWA
