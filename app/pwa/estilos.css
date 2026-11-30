@@ -373,3 +373,25 @@ body:not([data-pantalla="inicio"]):not([data-pantalla="codigo"]):not([data-panta
 .falta-punto { margin: 0 0 10px; padding: 10px 14px; border: 2px dashed var(--p-tinta); border-radius: 14px;
   background: var(--p-amarillo); font-weight: 800; text-align: center; }
 .siguiente:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
+
+/* #532: detector de perro o gato (foto con recuadros, video en vivo y medidor de calidad). */
+.foto-vista, .video-vista { position: relative; margin: 10px 0; border: 2.5px solid var(--p-tinta); border-radius: 18px;
+  overflow: hidden; background: #000; }
+.foto-vista img { display: block; width: 100%; max-height: 360px; object-fit: contain; }
+.foto-vista canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.video-vista video { display: block; width: 100%; max-height: 360px; object-fit: contain; background: #000; }
+.video-vista canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.escaner { display: none; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--p-morado);
+  box-shadow: 0 0 14px 4px rgba(122, 90, 248, .55); }
+.analizando .escaner { display: block; animation: escanear 1.1s ease-in-out infinite alternate; }
+@keyframes escanear { from { top: 0; } to { top: calc(100% - 3px); } }
+@media (prefers-reduced-motion: reduce) { .analizando .escaner { animation: none; top: 50%; } }
+.detector-resultado { margin: 6px 0; font-weight: 800; }
+.detector-resultado:empty { display: none; }
+.detector-resultado--bien { color: #1F5132; }
+.detector-resultado--aviso { color: #7A4A00; }
+.foto-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.medidor { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.medidor li { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; }
+.barra-calidad { height: 12px; border: 2px solid var(--p-tinta); border-radius: 999px; background:
+  linear-gradient(to right, var(--p-morado) var(--nota, 0%), #FFFFFF var(--nota, 0%)); }

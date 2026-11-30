@@ -268,7 +268,7 @@ def test_si_el_servidor_tarda_la_pwa_dice_que_esta_despertando():
 
 def test_el_service_worker_cambia_de_version_para_que_llegue_la_pantalla_nueva():
     sw = (CARPETA_PWA / "sw.js").read_text(encoding="utf-8")
-    assert "patitas-pwa-v26" in sw  # #532
+    assert "patitas-pwa-v27" in sw  # #532
     assert "'barrios.js', 'barrios.json'" in sw  # sin señal también sugiere barrios
 
 
@@ -570,3 +570,23 @@ def test_532_paso_3_foto_o_video_obligatorio_y_texto_de_los_pasos(c):
     pasos = (CARPETA_PWA / "pasos.js").read_text(encoding="utf-8")
     assert "if (n === 3) return reporte.validarEvidencia(enfocar);" in pasos
     assert "$('paso-siguiente').disabled = Boolean(falta);" in pasos
+
+
+def test_532_el_detector_corre_en_el_telefono_sin_cdn_ni_html_con_datos(c):
+    js = (CARPETA_PWA / "detector.js").read_text(encoding="utf-8")
+    assert "innerHTML" not in js and "http" not in js  # nada de fuera: todo en vendor/
+    assert "vendor/tfjs/tf.es2017.min.js" in js and "vendor/coco-ssd/modelo/model.json" in js
+    assert "const UMBRAL = 0.5;" in js and "const LADO_ANALISIS = 320;" in js
+    assert "const LENTO_MS = 300;" in js and "const INTERVALO_MS = 400;" in js
+    for archivo in ("tfjs/tf.es2017.min.js", "coco-ssd/coco-ssd.min.js",
+                    "coco-ssd/modelo/model.json"):
+        assert c.get(f"/app/vendor/{archivo}").status_code == 200, archivo
+    for carpeta in ("tfjs", "coco-ssd"):
+        vendor = CARPETA_PWA / "vendor" / carpeta
+        assert "Apache License" in (vendor / "LICENSE").read_text(encoding="utf-8")
+        texto = next(vendor.glob("*.min.js")).read_text(encoding="utf-8")
+        assert "eval(" not in texto and "new Function" not in texto  # la CSP no admite eval
+    html = c.get("/app/").text
+    assert 'src="detector.js"' in html and 'id="detector-estado"' in html
+    assert "@media (prefers-reduced-motion: reduce) { .analizando .escaner { animation: none;" in (
+        CARPETA_PWA / "estilos.css").read_text(encoding="utf-8")

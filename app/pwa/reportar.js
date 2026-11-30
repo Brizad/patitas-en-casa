@@ -280,6 +280,7 @@
   // Valida (RN-01: 60 s y 50 MB) y deja el video listo para subir. Devuelve true si sirve.
   async function aceptarVideo(archivo, segundosConocidos) {
     video = null;
+    if (window.PatitasDetector) window.PatitasDetector.quitarVideo();  // #532
     errorEn($('video'), 'error-video', '');
     // El MediaRecorder de algunos navegadores no escribe la duración: vale la del reloj.
     let segundos = await duracion(archivo);
@@ -294,6 +295,9 @@
     video = { archivo, segundos: Math.ceil(segundos), mb: Math.round(mb * 10) / 10 };
     const peso = mb < 1 ? Math.max(1, Math.round(archivo.size / 1024)) + ' KB' : video.mb + ' MB';
     $('info-video').textContent = 'Video listo: ' + video.segundos + ' s · ' + peso + '.';
+    // #532: la vista previa con el detector y el medidor de calidad (la de la grabadora se oculta).
+    $('vista-video').hidden = true;
+    if (window.PatitasDetector) window.PatitasDetector.mostrarVideo(archivo, video.segundos);
     avisarEvidencia();
     return true;
   }
@@ -339,6 +343,8 @@
       return;
     }
     cerrarGrabadora();
+    if (window.PatitasDetector) window.PatitasDetector.quitarVideo();  // #532
+    $('vista-video').hidden = false;
     let flujo;
     try {
       flujo = await navigator.mediaDevices.getUserMedia({
@@ -422,6 +428,7 @@
       $('info-foto').textContent = 'Foto lista: ' + Math.max(1, Math.round(foto.size / 1024)) + ' KB.';
       $('quitar-foto').hidden = false;
       avisarEvidencia();
+      if (window.PatitasDetector) window.PatitasDetector.analizarFoto(foto);  // #532
     } catch (error) {
       foto = null;
       $('info-foto').textContent = 'No pudimos leer esa foto. Prueba con otra.';
@@ -432,6 +439,7 @@
     foto = null;
     $('info-foto').textContent = TEXTO_FOTO;
     $('quitar-foto').hidden = true;
+    if (window.PatitasDetector) window.PatitasDetector.quitarFoto();  // #532
     document.dispatchEvent(new CustomEvent('patitas:evidencia'));
   }
 
@@ -481,6 +489,8 @@
     if (direccion.value.trim()) datos.direccion = direccion.value.trim();
     if (gps) { datos.latitud = gps.latitud; datos.longitud = gps.longitud; }
     if (foto) datos.con_foto = true;  // #532: el servidor exige foto o video (la foto se sube después)
+    // #532: lo que vio el detector en el teléfono (o «sin_analizar» si no cargó).
+    datos.deteccion = window.PatitasDetector ? window.PatitasDetector.resultado() : { animal: 'sin_analizar' };
     if ($('barrio').value) datos.barrio = $('barrio').value;  // #528: ya no se envía la comuna
     if (video) { datos.video_segundos = video.segundos; datos.video_mb = video.mb; }
     // RF-18: el contacto solo viaja si la persona marcó la autorización.
@@ -497,6 +507,7 @@
     video = null;
     quitarFoto();  // #504
     cerrarGrabadora();
+    if (window.PatitasDetector) window.PatitasDetector.quitarVideo();  // #532
     errorEn($('video'), 'error-video', '');
     $('info-video').textContent = TEXTO_VIDEO;
     pintarGps('', 'Usar mi GPS', 'Lo más rápido y preciso');
