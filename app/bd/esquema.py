@@ -74,6 +74,16 @@ reportes = Table(
     Column("version_modelo", String(40)),  # RF-20 (#75)
     Column("contacto_cifrado", Text),  # RF-18 (#111): AES-256-GCM, nunca en claro
     Column("barrio", Text),  # #528: barrio del autocompletado; la comuna queda vacía en los nuevos
+    # #532: lo que vio el detector del teléfono (NULL en los reportes de antes).
+    Column("animal_detectado", String(12)),
+    Column("animal_confianza", Double),
+    Column("foto_cajas", JSONB),
+    Column("video_visible", Double),
+    Column("video_luz", Double),
+    Column("video_nitidez", Double),
+    Column("video_duracion", Double),
+    CheckConstraint("animal_detectado IN ('perro', 'gato', 'ninguno', 'sin_analizar')",
+                    name="ck_reportes_animal_detectado"),
     CheckConstraint(f"estado IN ({_valores(EstadoReporte)})", name="ck_reportes_estado"),
     CheckConstraint("comuna BETWEEN 1 AND 10", name="ck_reportes_comuna"),
     CheckConstraint(f"prioridad IN ({_valores(Prioridad)})", name="ck_reportes_prioridad"),

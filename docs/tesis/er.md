@@ -55,6 +55,13 @@ erDiagram
     varchar version_modelo
     text contacto_cifrado
     text barrio
+    varchar animal_detectado
+    double_precision animal_confianza
+    jsonb foto_cajas
+    double_precision video_visible
+    double_precision video_luz
+    double_precision video_nitidez
+    double_precision video_duracion
   }
   rescatistas {
     text correo PK

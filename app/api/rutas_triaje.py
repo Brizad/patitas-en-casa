@@ -52,6 +52,16 @@ class DescarteEntrada(BaseModel):
     duplicado_de: str | None = Field(default=None, max_length=8)
 
 
+def deteccion_para_el_panel(d) -> dict | None:
+    """#532: lo que vio el detector del teléfono (None en los reportes de antes)."""
+    if d is None:
+        return None
+    video = None if d.video_visible is None else {
+        "visible": d.video_visible, "luz": d.video_luz, "nitidez": d.video_nitidez,
+        "duracion": d.video_duracion}
+    return {"animal": d.animal, "confianza": d.confianza, "cajas": list(d.cajas), "video": video}
+
+
 def _cola(ctx: Contexto) -> list[dict]:
     pendientes = ctx.repositorio.pendientes()  # A-03 (#239): no toda la historia
     # RF-17: un duplicado está a 2 horas o menos; basta con lo creado desde entonces.
@@ -75,6 +85,7 @@ def _cola(ctx: Contexto) -> list[dict]:
          "ubicacion": {"latitud": r.ubicacion.latitud, "longitud": r.ubicacion.longitud,
                        "direccion": r.ubicacion.direccion, "comuna": r.ubicacion.comuna,
                        "barrio": r.ubicacion.barrio},
+         "deteccion": deteccion_para_el_panel(r.deteccion),  # #532
          # RF-17: se compara también con los ya confirmados (el original suele estarlo).
          "posibles_duplicados": posibles_duplicados(r, todos)}
         for r in ordenar_cola(pendientes)
