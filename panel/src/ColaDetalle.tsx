@@ -13,7 +13,7 @@ import {
   NOMBRE_PRIORIDAD, evidenciaLegible, explicarSugerencia, haceCuanto, nombreModelo, sugerida,
 } from "./mensajes";
 import { Lugar } from "./MiniMapa";
-import { esperaCorta, momentoCorto, queEs, zonaDe } from "./panelVet";
+import { barrasCalidad, esperaCorta, etiquetaDeteccion, momentoCorto, queEs, zonaDe } from "./panelVet";
 import VideoDelReporte from "./VideoDelReporte";
 import "./vet-detalle.css";
 
@@ -100,6 +100,7 @@ export default function ColaDetalle({ token, esVet, reporte: r, alCerrar, alTerm
         {r.posibles_duplicados.length > 0 && (
           <p className="vet-dup">Posible duplicado de {r.posibles_duplicados.join(", ")}: reportado a menos de 200 m
             y 2 horas.</p>)}
+        <LoQueVioElDetector token={token} r={r} />
         {r.video_segundos !== null && <VideoDelReporte token={token} codigo={r.codigo} />}
         <div className="vet-decide">
           <p className="vet-lbl">Tu decisión</p>
@@ -112,5 +113,37 @@ export default function ColaDetalle({ token, esVet, reporte: r, alCerrar, alTerm
         </div>
       </div>
     </article>
+  );
+}
+
+/** #532: lo que vio el detector del teléfono: la foto con los mismos recuadros y las barras de
+ *  calidad del video. Sin resultado (reportes de antes), no se muestra. */
+function LoQueVioElDetector({ token, r }: { token: string; r: ReporteEnCola }) {
+  const d = r.deteccion;
+  const etiqueta = etiquetaDeteccion(d);
+  const barras = barrasCalidad(d);
+  if (!d) return null;
+  return (
+    <section className="vet-detector" aria-labelledby={`det-${r.codigo}`}>
+      <p className="vet-lbl" id={`det-${r.codigo}`}>Lo que vio el detector del teléfono</p>
+      {etiqueta ? <p className={`vet-det vet-det--${etiqueta.bien ? "si" : "no"}`}>{etiqueta.texto}</p>
+        : <p className="ds-suave">El detector no se pudo usar en el teléfono (sin analizar).</p>}
+      {r.foto && d.cajas.length > 0 && (
+        <div className="vet-detector-foto">
+          <FotoPrivada token={token} url={r.foto} alt={`Foto del reporte ${r.codigo} con lo que vio el detector`} />
+          {d.cajas.map((c, i) => (
+            <span key={i} className="vet-caja" aria-hidden="true"
+              style={{ left: `${c.x * 100}%`, top: `${c.y * 100}%`, width: `${c.w * 100}%`, height: `${c.h * 100}%` }}>
+              <span>{c.clase === "perro" ? "Perro" : "Gato"} {Math.round(c.score * 100)} %</span></span>))}
+        </div>)}
+      {barras.length > 0 && (
+        <ul className="vet-calidad" aria-label="Calidad del video">
+          {barras.map((b) => (
+            <li key={b.nombre}><span>{b.nombre}</span>
+              <span className="vet-calidad-barra" role="meter" aria-label={b.nombre} aria-valuemin={0}
+                aria-valuemax={100} aria-valuenow={b.valor}><i style={{ width: `${b.valor}%` }} /></span>
+              <b>{b.valor} %</b></li>))}
+        </ul>)}
+    </section>
   );
 }

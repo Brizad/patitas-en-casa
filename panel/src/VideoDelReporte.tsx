@@ -78,7 +78,8 @@ export default function VideoDelReporte({ token, codigo }: { token: string; codi
       {(analisis.estado === "no_concluyente" || analisis.estado === "fallido") && (
         <p className="ds-suave">El video no alcanzó para decidir: guíate por la descripción.</p>)}
       {analisis.estado === "pendiente" && (
-        <p className="ds-suave">El análisis llega en unos minutos; puedes decidir sin esperarlo.</p>)}
+        <p className="ds-suave">Análisis de puntos: pendiente. Llega en unos minutos; puedes decidir sin
+          esperarlo.</p>)}
       {notaDelNodo(nodo, analisis) && (
         <p className="ds-msg ds-msg--aviso" role="status">{notaDelNodo(nodo, analisis)}</p>)}
       {analisis.motivo && <p className="ds-suave">{analisis.motivo}</p>}

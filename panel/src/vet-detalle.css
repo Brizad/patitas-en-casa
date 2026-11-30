@@ -106,3 +106,20 @@
   .vet-dos { grid-template-columns: minmax(0, 1fr); }
   .vet-acciones .niveles { grid-template-columns: 1fr 1fr; }
 }
+
+/* #532: lo que vio el detector del teléfono. */
+.vet-det { display: inline-block; align-self: flex-start; margin-top: 4px; padding: 2px 8px; border: 1.8px solid var(--osc);
+  border-radius: 999px; font-size: 11.5px; font-weight: 800; }
+.vet-det--si { background: var(--menta); }
+.vet-det--no { background: var(--amarc); }
+.vet-detector { margin-bottom: 14px; }
+.vet-detector-foto { position: relative; margin-top: 8px; border: 2px solid var(--osc); border-radius: 16px; overflow: hidden; }
+.vet-detector-foto img { display: block; width: 100%; height: auto; }
+.vet-caja { position: absolute; border: 3px solid #7A5AF8; border-radius: 10px; }
+.vet-caja span { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 0 0 8px 0; background: #7A5AF8;
+  color: #FFFFFF; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.vet-calidad { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.vet-calidad li { display: grid; grid-template-columns: 110px 1fr 44px; align-items: center; gap: 8px; font-size: 13px;
+  font-weight: 700; }
+.vet-calidad-barra { height: 10px; border: 2px solid var(--osc); border-radius: 999px; overflow: hidden; background: #FFFFFF; }
+.vet-calidad-barra i { display: block; height: 100%; background: #7A5AF8; }

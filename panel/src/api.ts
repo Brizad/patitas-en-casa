@@ -24,6 +24,14 @@ export interface ReporteEnCola {
   foto: string | null; // #504: /fotos/{id} (solo con sesión) o null
   ubicacion: { latitud: number | null; longitud: number | null; direccion: string | null;
                comuna: number | null; barrio?: string | null }; // #528: los nuevos traen barrio
+  deteccion?: Deteccion | null; // #532: lo que vio el detector del teléfono (null en los de antes)
+}
+
+/** #532: recuadro de la foto, en proporción (0 a 1). */
+export interface Caja { clase: "perro" | "gato"; score: number; x: number; y: number; w: number; h: number }
+export interface Deteccion {
+  animal: "perro" | "gato" | "ninguno" | "sin_analizar"; confianza: number | null; cajas: Caja[];
+  video: { visible: number | null; luz: number | null; nitidez: number | null; duracion: number | null } | null;
 }
 
 export interface RespuestaConfirmacion {

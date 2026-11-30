@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReporteEnCola } from "./api";
 import {
-  Semana, barrasSemana, esperaCorta, fechaDeHoy, filtrarCola, momentoCorto, nombreCorto, resumenCola, textoMinutos,
+  Semana, barrasCalidad, barrasSemana, esperaCorta, etiquetaDeteccion, fechaDeHoy, filtrarCola, momentoCorto, nombreCorto, resumenCola, textoMinutos,
   tituloEvento,
 } from "./panelVet";
 
@@ -67,5 +67,24 @@ describe("panel del veterinario (#522)", () => {
     const e = { tipo: "informe" as const, codigo: "X", fecha: "", detalle: "Andrés", fotos: 2 };
     expect(tituloEvento(e)).toBe("Informe con 2 fotos");
     expect(tituloEvento({ ...e, fotos: 0 })).toBe("Informe de rescate");
+  });
+});
+
+describe("#532: lo que vio el detector del teléfono", () => {
+  it("la etiqueta de la cola", () => {
+    expect(etiquetaDeteccion({ animal: "perro", confianza: 0.87, cajas: [], video: null }))
+      .toEqual({ texto: "✓ Perro detectado (87 %)", bien: true });
+    expect(etiquetaDeteccion({ animal: "gato", confianza: 0.6, cajas: [], video: null })?.texto)
+      .toBe("✓ Gato detectado (60 %)");
+    expect(etiquetaDeteccion({ animal: "ninguno", confianza: 0.2, cajas: [], video: null }))
+      .toEqual({ texto: "⚠ Sin animal detectado", bien: false });
+    expect(etiquetaDeteccion({ animal: "sin_analizar", confianza: null, cajas: [], video: null })).toBeNull();
+    expect(etiquetaDeteccion(null)).toBeNull(); // reportes de antes: nada inventado
+  });
+
+  it("las barras de calidad del video, solo si hubo video", () => {
+    expect(barrasCalidad({ animal: "perro", confianza: 0.9, cajas: [], video: null })).toEqual([]);
+    expect(barrasCalidad({ animal: "perro", confianza: 0.9, cajas: [],
+      video: { visible: 0.83, luz: 0.8, nitidez: 1, duracion: 0.4 } }).map((b) => b.valor)).toEqual([83, 80, 100, 40]);
   });
 });
