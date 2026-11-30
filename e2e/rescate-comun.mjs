@@ -1,12 +1,17 @@
 // #504: pasos compartidos por las e2e del rescate SIMULADO y del REAL. Desde «En el sitio» los dos
 // recorren exactamente lo mismo (informe con foto, «Atendido», lo que ven el veterinario y el
 // ciudadano), porque el sistema usa el mismo código para ambos.
+import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { expect } from "@playwright/test";
 
 export const CLAVE = process.env.PATITAS_DEMO_CONTRASENA;
 export const ANIMAL = { latitud: 7.8939, longitud: -72.5078 };
 export const FOTO = fileURLToPath(new URL("../app/pwa/fotos/consultar-2-revisado.jpg", import.meta.url));
+
+/** #532: como la PWA: punto en la zona, «con foto» y un teléfono propio (límite de 3 por hora). */
+export const reporteApi = (datos) => ({ data: { ...ANIMAL, con_foto: true, ...datos },
+  headers: { "X-Dispositivo": randomBytes(16).toString("hex") } });
 
 export async function token(request, usuario) {
   const r = await request.post("/auth/token", {
@@ -17,7 +22,7 @@ export async function token(request, usuario) {
 
 /** Reporte con GPS, confirmado crítico y aceptado por el rescatista de demostración. */
 export async function casoEnCamino(request, descripcion) {
-  const { codigo } = await (await request.post("/reportes", { data: { descripcion, ...ANIMAL } })).json();
+  const { codigo } = await (await request.post("/reportes", reporteApi({ descripcion }))).json();
   const vet = await token(request, "veterinaria");
   expect((await request.post(`/reportes/${codigo}/confirmacion`, { headers: vet,
     data: { prioridad: "critica", justificacion: "Sangra y no se puede levantar" } })).status()).toBe(200);

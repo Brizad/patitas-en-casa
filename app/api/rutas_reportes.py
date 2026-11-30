@@ -35,6 +35,7 @@ from app.reportes.servicio import ReporteInvalido
 from app.rescates.distancia import haversine_m, minutos_aprox, redondear
 from app.usuarios.intentos import (
     clave_reporte,
+    clave_reporte_por_hora,
 )
 from app.usuarios.servicio import (
     PATRON_CORREO,
@@ -49,6 +50,7 @@ class ReporteEntrada(BaseModel):
     video_segundos: int | None = Field(default=None, ge=0)
     video_mb: float | None = Field(default=None, ge=0)
     comuna: int | None = Field(default=None, ge=1, le=10)  # HU-06; #528: la PWA ya no la envía
+    con_foto: bool = False  # #532: trae foto (se sube después con la misma clave)
     barrio: str | None = Field(default=None, max_length=config.MAX_CARACTERES_BARRIO)  # #528
     # RF-18 (#111): opcional y con autorización expresa; se guarda cifrado (RNF-08).
     contacto: str | None = Field(default=None, max_length=120)
@@ -130,7 +132,9 @@ def seguimiento_publico(repositorio, repositorio_rescates, codigo: str,
     pasos, ultimo_cambio = linea_de_tiempo(
         reporte, decisiones[-1] if decisiones else None, rescate,
         descarte.descartado_en if descarte else None,
-        archivado=bool(descarte and descarte.motivo == MotivoDescarte.ARCHIVADO))
+        # #532: el falso se ve como el archivado: «Cerrado · No pudimos verificar el reporte».
+        archivado=bool(descarte and descarte.motivo in (MotivoDescarte.ARCHIVADO,
+                                                        MotivoDescarte.FALSO)))
     datos = {"codigo": codigo, "ultimo_cambio": fecha_utc(ultimo_cambio),
              "pasos": [{"nombre": p.nombre, "estado": p.estado, "detalle": p.detalle,
                         "fecha": fecha_utc(p.fecha)} for p in pasos]}
@@ -162,6 +166,51 @@ def guardar_foto_del_reporte(repositorio, repositorio_rescates, codigo: str, dat
     if repositorio_rescates.guardar_foto_reporte(codigo, tipo, datos, datetime.now(UTC)) is None:
         raise HTTPException(status_code=409, detail="Este reporte ya tiene una foto.")
     return {"codigo": codigo, "foto": True}
+
+
+PATRON_DISPOSITIVO = re.compile(r"^[0-9a-f]{16,64}$")
+
+
+def validar_punto_y_evidencia(datos: ReporteEntrada) -> None:
+    """#532: el punto (GPS o pin) es obligatorio y debe caer en la zona de atención; y hace falta
+    al menos una foto o un video. Igual que la PWA, pero aquí es la regla (422)."""
+    if datos.latitud is None or datos.longitud is None:
+        raise HTTPException(status_code=422, detail="Marca en el mapa dónde está o usa tu GPS.")
+    area = config.AREA_ATENCION
+    if not (area["sur"] <= datos.latitud <= area["norte"]
+            and area["oeste"] <= datos.longitud <= area["este"]):
+        raise HTTPException(status_code=422,
+                            detail="Ese punto está fuera de nuestra zona de atención.")
+    if not datos.con_foto and datos.video_segundos is None:
+        raise HTTPException(status_code=422,
+                            detail="Adjunta al menos una foto o un video del animal.")
+
+
+def contar_reporte_por_hora(limite_intentos, ip: str, dispositivo: str | None) -> None:
+    """#532: máximo REPORTES_POR_HORA por IP + teléfono; el siguiente recibe 429 amable."""
+    dispositivo = dispositivo if dispositivo and PATRON_DISPOSITIVO.match(dispositivo) else ""
+    limite = [clave_reporte_por_hora(ip, dispositivo)]
+    espera = limite_intentos.segundos_de_bloqueo(limite)
+    if espera:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Ya enviaste {config.REPORTES_POR_HORA} reportes en la última hora. Gracias "
+                   f"por ayudar: si es otra emergencia, podrás reportarla en "
+                   f"{math.ceil(espera / 60)} minutos.",
+            headers={"Retry-After": str(espera)})
+    limite_intentos.registrar_fallo(limite)
+
+
+def admitir_reporte(limite_intentos, ip: str, dispositivo: str | None, datos: ReporteEntrada,
+                    nuevo_intento: bool) -> None:
+    """A-02: todo intento nuevo cuenta por IP, salga bien o no. #532: después se valida el punto y
+    la evidencia (422) y el límite por hora cuenta solo los reportes válidos (un reporte viejo
+    guardado sin punto no le gasta el cupo a nadie). Un reenvío con la misma clave no cuenta."""
+    if nuevo_intento:
+        contar_reporte_por_ip(limite_intentos, ip)
+    validar_punto_y_evidencia(datos)
+    if nuevo_intento:
+        contar_reporte_por_hora(limite_intentos, ip, dispositivo)
 
 
 def contar_reporte_por_ip(limite_intentos, ip: str) -> None:
@@ -213,17 +262,15 @@ def crear_rutas_reportes(ctx: Contexto) -> APIRouter:
     repositorio = ctx.repositorio
     repositorio_rescates = ctx.repositorio_rescates
 
-    def contar_reporte(peticion: Request) -> None:
-        contar_reporte_por_ip(limite_intentos, ip_de(peticion))
-
     @rutas.post("/reportes", status_code=201)
     def crear_reporte(datos: ReporteEntrada, respuesta: Response, peticion: Request,
                       clave: ClaveIdempotencia = None):
         """RF-01. RF-12 (#61): con Idempotency-Key, reenviar el mismo reporte devuelve el mismo
         código con 200 en vez de crear otro; sin el encabezado funciona como antes.
-        A-02 (#237): máximo REPORTES_MAXIMOS_POR_IP reportes nuevos por IP en la ventana."""
-        if clave is None or repositorio.buscar_por_clave(clave) is None:  # reenvío: no cuenta
-            contar_reporte(peticion)
+        A-02 (#237): máximo REPORTES_MAXIMOS_POR_IP reportes nuevos por IP en la ventana.
+        #532: punto en la zona y foto o video obligatorios (422); 3 por hora por teléfono (429)."""
+        admitir_reporte(limite_intentos, ip_de(peticion), peticion.headers.get("x-dispositivo"),
+                        datos, clave is None or repositorio.buscar_por_clave(clave) is None)
         ubicacion = Ubicacion(datos.latitud, datos.longitud, datos.direccion, datos.comuna,
                               (datos.barrio or "").strip() or None)
         video = (datos.video_segundos, datos.video_mb)

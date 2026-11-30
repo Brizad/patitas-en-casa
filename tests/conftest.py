@@ -64,3 +64,33 @@ def preparar_refugio(motor, capacidad: int, ocupados: int) -> None:
     with motor.begin() as conexion:
         conexion.execute(text("UPDATE refugios SET capacidad = :c, ocupados = :o WHERE id = 1"),
                          {"c": capacidad, "o": ocupados})
+
+
+# --- #532: lo que la PWA siempre manda en un reporte -----------------------------------------
+# Desde #532 el servidor exige un punto dentro de la zona de atención y una foto o un video, y
+# limita a 3 reportes por hora por teléfono. Las pruebas escritas antes crean reportes solo con
+# la descripción (y a veces una dirección) para probar otra cosa: este ayudante les completa SOLO
+# lo que falta, como lo haría la PWA (un punto en Cúcuta, «con foto» y un teléfono distinto por
+# envío). Las pruebas de esas reglas usan @pytest.mark.reporte_tal_cual y mandan el cuerpo exacto.
+PUNTO_CUCUTA = {"latitud": 7.8939, "longitud": -72.5078}
+
+
+@pytest.fixture(autouse=True)
+def reporte_como_la_pwa(request, monkeypatch):
+    if request.node.get_closest_marker("reporte_tal_cual"):
+        return
+    from uuid import uuid4
+
+    from starlette.testclient import TestClient
+
+    original = TestClient.post
+
+    def post(self, url, *args, **kwargs):
+        datos = kwargs.get("json")
+        if url == "/reportes" and isinstance(datos, dict):
+            evidencia = {} if "video_segundos" in datos else {"con_foto": True}
+            kwargs["json"] = {**PUNTO_CUCUTA, **evidencia, **datos}
+            kwargs["headers"] = {"X-Dispositivo": uuid4().hex, **(kwargs.get("headers") or {})}
+        return original(self, url, *args, **kwargs)
+
+    monkeypatch.setattr(TestClient, "post", post)
