@@ -1,4 +1,4 @@
-/* Reportar en 4 pasos (#428), como el prototipo: Qué pasa → Dónde → Video → Aviso. Solo muestra
+/* Reportar en 4 pasos (#428), como el prototipo: Qué pasa → Dónde → Foto o video → Aviso. Solo muestra
    un paso a la vez y valida el que se deja con las mismas reglas de reportar.js (RN-01). El envío,
    la cola sin señal, el video y el modo piloto siguen en reportar.js y piloto.js sin cambios.
    Los textos que vienen de la persona se pintan con textContent, nunca como HTML. */
@@ -12,10 +12,11 @@
   const descripcion = $('descripcion');
   let paso = 1;
 
-  // --- Validación por paso: solo el 1 y el 2 son obligatorios; el 4 revisa el permiso ---
+  // --- Validación por paso: #532: 1, 2 y 3 son obligatorios; el 4 revisa el permiso ---
   function valido(n, enfocar) {
     if (n === 1) return reporte.validarDescripcion(enfocar);
     if (n === 2) return reporte.validarUbicacion(enfocar);
+    if (n === 3) return reporte.validarEvidencia(enfocar);
     if (n === 4) return reporte.validarContacto(enfocar);
     return true;
   }
@@ -23,7 +24,8 @@
   function alcanzable(n) {
     const texto = descripcion.value.trim();
     if (n >= 2 && texto.length < 20) return false;
-    if (n >= 3 && !reporte.ubicacion() && !$('direccion').value.trim()) return false;
+    if (n >= 3 && reporte.faltaPunto()) return false;  // #532: vale el punto, no el texto
+    if (n >= 4 && !reporte.foto() && !reporte.video()) return false;
     return true;
   }
 
@@ -34,8 +36,14 @@
     $('paso-atras').hidden = paso === 1;
     $('paso-siguiente').hidden = paso === TOTAL;
     $('enviar').hidden = paso !== TOTAL;
-    const sinVideo = paso === 3 && !reporte.video();
-    $('texto-siguiente').textContent = sinVideo ? 'Saltar este paso' : 'Siguiente';
+    // #532: en el paso 2, «Siguiente» espera el punto y dice por qué.
+    const falta = paso === 2 ? reporte.faltaPunto() : '';
+    $('paso-siguiente').disabled = Boolean(falta);
+    $('falta-punto').textContent = falta;
+    $('falta-punto').hidden = !falta;
+    if (falta) $('paso-siguiente').setAttribute('aria-describedby', 'falta-punto');
+    else $('paso-siguiente').removeAttribute('aria-describedby');
+    $('texto-siguiente').textContent = 'Siguiente';
     for (const li of document.querySelectorAll('.progreso li')) {
       const n = Number(li.dataset.barra);
       li.className = n < paso ? 'hecho' : n === paso ? 'ahora' : '';
@@ -85,6 +93,9 @@
     pintar(false);
   });
   document.addEventListener('patitas:codigo', () => sonar('enviado'));
+  // #532: el punto o la foto/video cambiaron: «Siguiente» y la lista de pasos se repintan.
+  document.addEventListener('patitas:ubicacion', () => pintar(false));
+  document.addEventListener('patitas:evidencia', () => pintar(false));
   document.addEventListener('patitas:ubicacion', () => sonar('gps'));
 
   // Un error que ya se corrigió se quita mientras se escribe (no hay que tocar «Siguiente»).
@@ -131,10 +142,12 @@
     // #528: lo escrito o el barrio elegido; si solo hay pin o GPS, se dice así.
     const lugar = $('direccion').value.trim() || (reporte.ubicacion() ? 'Ubicación en el mapa' : '—');
     const video = reporte.video();
+    const adjuntos = [reporte.foto() ? 'Foto' : '', video ? 'video de ' + video.segundos + ' s' : '']
+      .filter(Boolean).join(' y ');
     $('resumen').replaceChildren(
       ...fila('Qué pasa', descripcion.value.trim() || '—'),
       ...fila('Dónde', lugar),
-      ...fila('Video', video ? 'Sí, ' + video.segundos + ' segundos' : 'Sin video'));
+      ...fila('Foto o video', adjuntos ? adjuntos.charAt(0).toUpperCase() + adjuntos.slice(1) : '—'));
   }
 
   // El texto de «Siguiente» en el paso del video cambia cuando hay un video listo.

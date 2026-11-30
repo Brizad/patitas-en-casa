@@ -2,6 +2,7 @@
 // la PWA (390 px) hace el reporte de prueba, muestra el SUS y el resultado sale en el CSV. El
 // reporte de prueba no debe aparecer en la cola del veterinario.
 import { expect, test } from "@playwright/test";
+import { puntoYFoto } from "./reportar-comun.mjs";
 
 const CLAVE = process.env.PATITAS_DEMO_CONTRASENA;
 const TEXTO = "Perro atropellado frente al parque Santander de prueba, no se levanta y sangra";
@@ -24,9 +25,7 @@ test("un participante hace la prueba en el celular y su resultado sale en el CSV
   expect(page.url()).not.toContain("piloto=");  // el token no queda en la barra
   await page.locator("#descripcion").fill(TEXTO);
   await page.getByRole("button", { name: "Siguiente" }).click(); // #428: 4 pasos
-  await page.locator("#direccion").fill("Parque Santander, Cúcuta");
-  await page.getByRole("button", { name: "Siguiente" }).click();
-  await page.getByRole("button", { name: "Saltar este paso" }).click();
+  await puntoYFoto(page, "Parque Santander"); // #532: punto y foto
   await page.getByRole("button", { name: "Enviar reporte" }).click();
   await expect(page.locator("#codigo-grande")).toBeVisible();
   await expect(page.locator("#ver-estado")).toBeHidden();

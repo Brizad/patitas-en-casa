@@ -368,3 +368,8 @@ body:not([data-pantalla="inicio"]):not([data-pantalla="codigo"]):not([data-panta
 .sugerencia-detalle { font-weight: 600; color: var(--p-suave); }
 .sugerencia[aria-selected="true"], .sugerencia:hover { background: var(--p-lila); }
 @media (max-width: 600px) { .sugerencia { min-height: 52px; } }
+
+/* #532: por qué «Siguiente» espera (falta el punto o está fuera de la zona). */
+.falta-punto { margin: 0 0 10px; padding: 10px 14px; border: 2px dashed var(--p-tinta); border-radius: 14px;
+  background: var(--p-amarillo); font-weight: 800; text-align: center; }
+.siguiente:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }

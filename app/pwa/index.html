@@ -60,11 +60,11 @@
   <section id="pantalla-reportar" class="pantalla reportar" aria-labelledby="titulo-reportar" hidden>
     <h1 id="titulo-reportar" class="h reportar-titulo">Reportar emergencia</h1>
     <aside class="reportar-lado solo-pc" aria-label="Pasos del reporte">
-      <p class="mute">4 pasos cortos. Solo el primero y el segundo son obligatorios.</p>
+      <p class="mute">4 pasos cortos. Los tres primeros son obligatorios; el aviso es opcional.</p>
       <ol class="pasos-lista">
         <li><button type="button" class="paso-boton" data-ir="1"><span class="h paso-num">1</span><span><strong>¿Qué le pasa?</strong><span>Descripción corta</span></span></button></li>
-        <li><button type="button" class="paso-boton" data-ir="2"><span class="h paso-num">2</span><span><strong>¿Dónde está?</strong><span>GPS o dirección</span></span></button></li>
-        <li><button type="button" class="paso-boton" data-ir="3"><span class="h paso-num">3</span><span><strong>Video</strong><span>Opcional</span></span></button></li>
+        <li><button type="button" class="paso-boton" data-ir="2"><span class="h paso-num">2</span><span><strong>¿Dónde está?</strong><span>Punto en el mapa</span></span></button></li>
+        <li><button type="button" class="paso-boton" data-ir="3"><span class="h paso-num">3</span><span><strong>Foto o video</strong><span>Al menos uno</span></span></button></li>
         <li><button type="button" class="paso-boton" data-ir="4"><span class="h paso-num">4</span><span><strong>¿Te avisamos?</strong><span>Opcional</span></span></button></li>
       </ol>
       <p class="caja-punteada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0M12 19h.01"/></svg>Sin señal, el reporte se guarda y se envía solo al volver.</p>
@@ -74,7 +74,7 @@
       <ol class="progreso solo-movil" aria-label="Progreso">
         <li data-barra="1"><span class="progreso-barra"></span>Qué pasa</li>
         <li data-barra="2"><span class="progreso-barra"></span>Dónde</li>
-        <li data-barra="3"><span class="progreso-barra"></span>Video</li>
+        <li data-barra="3"><span class="progreso-barra"></span>Foto o video</li>
         <li data-barra="4"><span class="progreso-barra"></span>Aviso</li>
       </ol>
       <p class="oculto" id="paso-actual" aria-live="polite"></p>
@@ -101,30 +101,32 @@
         <div class="paso" data-paso="2" role="group" aria-labelledby="titulo-paso-2" hidden>
           <h2 class="h paso-titulo" id="titulo-paso-2" tabindex="-1">¿Dónde está?</h2>
           <button class="gps hunde" type="button" id="usar-gps"><span class="gps-icono" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M12 7a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 11a1 1 0 1 0 0 2a1 1 0 1 0 0-2z"/></svg></span><span class="gps-texto"><span class="h" id="gps-titulo">Usar mi GPS</span><span id="estado-gps">Lo más rápido y preciso</span></span></button>
-          <!-- #430: el mapa ayuda; si no carga, el paso funciona igual con el GPS o la dirección. -->
+          <!-- #430: el mapa ayuda; si no carga, el paso funciona igual con el GPS. #532: lo que vale
+               es el punto (GPS o pin) dentro de la zona de atención; el texto es solo referencia. -->
           <div class="mapa-caja" id="mapa-caja" hidden>
             <p class="ayuda" id="mapa-ayuda">O toca el mapa / arrastra el pin para marcar dónde está.</p>
             <div class="mapa" id="mapa" role="region" aria-label="Mapa para marcar dónde está el animal" aria-describedby="mapa-ayuda"></div>
           </div>
           <p class="ayuda" id="mapa-aviso" role="status" hidden></p>
-          <p class="separador" aria-hidden="true"><span></span>o escribe la dirección<span></span></p>
-          <label class="etiqueta" for="direccion">Barrio o dirección</label>
+          <p class="err-campo" id="error-punto" role="alert" hidden></p>
+          <p class="separador" aria-hidden="true"><span></span>y si quieres, una referencia<span></span></p>
+          <label class="etiqueta" for="direccion">Referencia <span class="mute">(opcional)</span></label>
           <!-- #528: autocompletado de barrios (barrios.js, OpenStreetMap) y de direcciones (Photon). -->
           <div class="combo">
             <input class="campo" id="direccion" name="direccion" maxlength="200" autocomplete="off"
                    role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias"
-                   aria-describedby="ayuda-barrio error-ubicacion" placeholder="Ej.: Caobos o Av. 0 con calle 10">
+                   aria-describedby="ayuda-barrio error-ubicacion" placeholder="Ej.: frente al parque de Caobos">
             <ul class="sugerencias" id="sugerencias" role="listbox" aria-label="Barrios y direcciones" hidden></ul>
           </div>
           <input type="hidden" id="barrio" name="barrio">
-          <p class="ayuda" id="ayuda-barrio">Escribe el barrio o la dirección y lo marcamos en el mapa.</p>
+          <p class="ayuda" id="ayuda-barrio">Un barrio o una referencia. Si eliges una sugerencia, movemos el pin allí.</p>
           <span class="err-campo" id="error-ubicacion" hidden></span>
         </div>
 
-        <!-- #125 (RF-03): el video ayuda a ver cómo camina el animal; es opcional. -->
+        <!-- #125 (RF-03) y #532: foto y/o video; al menos uno es obligatorio. -->
         <div class="paso" data-paso="3" role="group" aria-labelledby="titulo-paso-3" hidden>
-          <h2 class="h paso-titulo" id="titulo-paso-3" tabindex="-1">¿Puedes grabar un video?</h2>
-          <p class="paso-sub">Es opcional, pero ayuda al veterinario a ver qué tan grave está.</p>
+          <h2 class="h paso-titulo" id="titulo-paso-3" tabindex="-1">Foto o video</h2>
+          <p class="paso-sub">Adjunta al menos uno (pueden ser los dos): así el veterinario ve qué tan grave está.</p>
           <div class="videos" id="acciones-video" role="group" aria-labelledby="titulo-paso-3">
             <button type="button" class="video-tarjeta video-tarjeta--rosa hunde" id="grabar-video"><span class="video-circulo" aria-hidden="true"><span class="rec"></span></span><span class="h">Grabar video</span></button>
             <button type="button" class="video-tarjeta video-tarjeta--celeste hunde" id="elegir-video"><span class="video-circulo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01"/></svg></span><span class="h">Elegir de la galería</span></button>
@@ -143,13 +145,13 @@
           <p class="video-info" id="info-video" role="status">Máximo 60 segundos y 50 MB. Grábalo de
             lado, que se vea el animal completo.</p>
           <span class="err-campo" id="error-video" hidden></span>
-          <!-- #504: una foto opcional. Se reduce (1280 px, ~200 KB) y se le quita el EXIF (y el GPS)
+          <!-- #504: la foto. Se reduce (1280 px, ~200 KB) y se le quita el EXIF (y el GPS)
                en el teléfono antes de enviarla; solo la ve el personal del refugio. -->
           <div class="foto-reporte" id="bloque-foto">
-            <h3 class="h foto-titulo">¿O una foto?</h3>
+            <h3 class="h foto-titulo">Foto</h3>
             <button type="button" class="secundario hunde" id="elegir-foto">Tomar o elegir una foto</button>
             <input type="file" id="foto" accept="image/*" capture="environment" hidden>
-            <p class="video-info" id="info-foto" role="status">Opcional. Se envía más liviana y sin los datos de ubicación de la foto.</p>
+            <p class="video-info" id="info-foto" role="status">Se envía más liviana y sin los datos de ubicación de la foto.</p>
             <button type="button" class="pildora" id="quitar-foto" hidden>Quitar la foto</button>
           </div>
           <p class="caja-punteada caja-punteada--blanca"><svg class="perrito" viewBox="0 0 54 40" aria-hidden="true"><rect x="2" y="6" width="50" height="28" rx="6" fill="#FFE9A6" stroke="#2B2340" stroke-width="2"/><ellipse cx="26" cy="22" rx="12" ry="6" fill="#E3A866" stroke="#2B2340" stroke-width="1.6"/><circle cx="38" cy="17" r="5" fill="#E3A866" stroke="#2B2340" stroke-width="1.6"/></svg><span><b>Grábalo de lado</b>, que se vea el animal completo. Máximo 60 segundos y 50 MB.</span></p>
@@ -169,6 +171,8 @@
           </div>
         </div>
 
+        <span class="err-campo" id="error-evidencia" role="alert" hidden></span>
+        <p class="falta-punto" id="falta-punto" hidden></p>
         <div class="navegacion">
           <button type="button" class="redondo redondo--grande hunde" id="paso-atras" aria-label="Paso anterior" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
           <button type="button" class="siguiente hunde" id="paso-siguiente"><span class="h" id="texto-siguiente">Siguiente</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>

@@ -1,6 +1,7 @@
 // #528: «Barrio o dirección» con autocompletado de barrios (OpenStreetMap, sin señal también) y de
 // direcciones (Photon, simulado aquí con page.route), el pin en el mapa y el envío sin comuna.
 import { expect, test } from "@playwright/test";
+import { FOTO } from "./reportar-comun.mjs";
 
 const CAOBOS = { latitud: 7.88296, longitud: -72.49514 }; // de app/pwa/barrios.json
 const DESCRIPCION = "Perrito herido en la pata, cojea mucho y no se deja tocar";
@@ -10,7 +11,7 @@ async function alPaso2(page) {
   await page.locator("#descripcion").fill(DESCRIPCION);
   await page.getByRole("button", { name: "Siguiente" }).click();
   await expect(page.getByRole("heading", { name: "¿Dónde está?" })).toBeVisible();
-  return page.getByRole("combobox", { name: "Barrio o dirección" });
+  return page.getByRole("combobox", { name: "Referencia (opcional)" });
 }
 
 for (const ancho of [1440, 390]) {
@@ -19,7 +20,7 @@ for (const ancho of [1440, 390]) {
 
     test("«caobos» y «CAOBOS» sugieren Los Caobos; con el teclado se elige y el pin va allá", async ({ page }) => {
       const campo = await alPaso2(page);
-      await expect(page.getByText("Escribe el barrio o la dirección y lo marcamos en el mapa.")).toBeVisible();
+      await expect(page.getByText("Un barrio o una referencia. Si eliges una sugerencia, movemos el pin allí.")).toBeVisible();
       await expect(page.getByText(/Comuna/)).toHaveCount(0); // sin comunas
       for (const texto of ["caobos", "CAOBOS"]) {
         await campo.fill(texto);
@@ -99,12 +100,15 @@ test("el reporte se envía con el barrio y sin comuna", async ({ page }) => {
   await campo.fill("caobos");
   await page.getByRole("option", { name: "Los Caobos · Cúcuta" }).click();
   await page.getByRole("button", { name: "Siguiente" }).click();
-  await page.getByRole("button", { name: "Saltar este paso" }).click();
+  await page.locator("#foto").setInputFiles(FOTO); // #532: foto o video obligatorio
+  await expect(page.locator("#info-foto")).toContainText("Foto lista");
+  await page.getByRole("button", { name: "Siguiente" }).click();
   await expect(page.locator("#resumen")).toContainText("Los Caobos, Cúcuta");
   const envio = page.waitForRequest((r) => r.url().endsWith("/reportes") && r.method() === "POST");
   await page.getByRole("button", { name: "Enviar reporte" }).click();
   const cuerpo = (await envio).postDataJSON();
-  expect(cuerpo).toMatchObject({ barrio: "Los Caobos", latitud: CAOBOS.latitud, longitud: CAOBOS.longitud });
+  expect(cuerpo).toMatchObject({ barrio: "Los Caobos", latitud: CAOBOS.latitud, longitud: CAOBOS.longitud,
+    con_foto: true });
   expect(cuerpo).not.toHaveProperty("comuna");
   await expect(page.locator("#codigo-grande")).toBeVisible();
 });

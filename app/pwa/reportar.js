@@ -26,6 +26,24 @@
   let cadena = Promise.resolve();  // los envíos van de uno en uno
   let ultimoRechazo = '';
   let video = null;  // { archivo, segundos, mb } cuando el ciudadano adjunta un video
+  // #532: la zona de atención (Cúcuta y su área metropolitana). La misma de app/config.py
+  // (AREA_ATENCION); una prueba revisa que coincidan.
+  const AREA = { sur: 7.72, norte: 8.30, oeste: -72.62, este: -72.38 };
+  const DISPOSITIVO = 'patitas.dispositivo';
+
+  /** #532: un identificador al azar de este teléfono, para el límite de reportes por hora. */
+  function dispositivo() {
+    try {
+      let id = localStorage.getItem(DISPOSITIVO);
+      if (!id) { id = nuevaClave(); localStorage.setItem(DISPOSITIVO, id); }
+      return id;
+    } catch (error) {
+      return '';  // modo privado: cuenta solo la IP
+    }
+  }
+
+  const dentroDelArea = (p) => p.latitud >= AREA.sur && p.latitud <= AREA.norte
+    && p.longitud >= AREA.oeste && p.longitud <= AREA.este;
 
   // 16 bytes del generador seguro del navegador = 32 caracteres hex (funciona sin HTTPS).
   function nuevaClave() {
@@ -68,6 +86,7 @@
         headers: {
           'Content-Type': 'application/json', Accept: 'application/json',
           'Idempotency-Key': pendiente.clave,
+          ...(dispositivo() ? { 'X-Dispositivo': dispositivo() } : {}),
           ...(piloto ? { 'X-Piloto': window.PatitasPiloto.token } : {}),
         },
         body: JSON.stringify(pendiente.datos),
@@ -76,7 +95,7 @@
       return { tipo: 'esperar' };  // sin señal
     }
     if (respuesta.ok) return { tipo: 'enviado', codigo: (await respuesta.json()).codigo };
-    if (respuesta.status === 422) {
+    if (respuesta.status === 422 || respuesta.status === 429) {  // #532: 429, el límite por hora
       const cuerpo = await respuesta.json().catch(() => ({}));
       const detalle = typeof cuerpo.detail === 'string' ? cuerpo.detail : 'Revisa los datos del reporte.';
       return { tipo: 'rechazado', detalle };
@@ -91,6 +110,10 @@
       resultados.set(pendiente.clave, resultado);
       if (resultado.tipo === 'esperar') break;  // sin señal: los demás tampoco saldrían
       quitarDeLaCola(pendiente.clave);
+      // #532: la foto viaja guardada con el reporte (también el que se guardó sin señal).
+      if (resultado.tipo === 'enviado' && pendiente.foto) {
+        resultado.notaFoto = await subirFoto(resultado.codigo, pendiente.clave, aBlobDesdeDatos(pendiente.foto));
+      }
     }
     return resultados;
   }
@@ -191,13 +214,30 @@
     return !corta && !sinSentido;
   }
 
-  function validarUbicacion(enfocar) {
-    const sinUbicacion = !gps && !direccion.value.trim();
-    errorEn(direccion, 'error-ubicacion', sinUbicacion
-      ? 'Escribe dónde está el animal o toca «Usar mi GPS».' : '');
-    if (sinUbicacion && enfocar) direccion.focus();
-    return !sinUbicacion;
+  /** #532: lo que falta del punto, o '' si está bien (el texto de referencia no cuenta). */
+  function faltaPunto() {
+    if (!gps) return 'Marca en el mapa dónde está o usa tu GPS';
+    return dentroDelArea(gps) ? '' : 'Ese punto está fuera de nuestra zona de atención';
   }
+
+  function validarUbicacion(enfocar) {
+    const falta = faltaPunto();
+    errorEn($('usar-gps'), 'error-punto', falta);
+    if (falta && enfocar) $('usar-gps').focus();
+    return !falta;
+  }
+
+  /** #532: al menos una foto o un video. */
+  function validarEvidencia(enfocar) {
+    const falta = !foto && !video;
+    errorEn($('elegir-foto'), 'error-evidencia', falta ? 'Adjunta una foto o un video del animal.' : '');
+    if (falta && enfocar) $('elegir-foto').focus();
+    return !falta;
+  }
+  const avisarEvidencia = () => {
+    if (foto || video) errorEn($('elegir-foto'), 'error-evidencia', '');
+    document.dispatchEvent(new CustomEvent('patitas:evidencia'));
+  };
 
   function validarContacto(enfocar) {
     const sinPermiso = $('contacto').value.trim() !== '' && !$('autoriza-contacto').checked;
@@ -208,11 +248,12 @@
   }
 
   function validar() {
-    const bien = [validarDescripcion(false), validarUbicacion(false), validarContacto(false)];
+    const bien = [validarDescripcion(false), validarUbicacion(false), validarEvidencia(false),
+                  validarContacto(false)];
     const primero = bien.indexOf(false);
     if (primero >= 0) {
-      document.dispatchEvent(new CustomEvent('patitas:invalido', { detail: { paso: [1, 2, 4][primero] } }));
-      [descripcion, direccion, $('autoriza-contacto')][primero].focus();
+      document.dispatchEvent(new CustomEvent('patitas:invalido', { detail: { paso: [1, 2, 3, 4][primero] } }));
+      [descripcion, $('usar-gps'), $('elegir-foto'), $('autoriza-contacto')][primero].focus();
     }
     return primero < 0;
   }
@@ -253,6 +294,7 @@
     video = { archivo, segundos: Math.ceil(segundos), mb: Math.round(mb * 10) / 10 };
     const peso = mb < 1 ? Math.max(1, Math.round(archivo.size / 1024)) + ' KB' : video.mb + ' MB';
     $('info-video').textContent = 'Video listo: ' + video.segundos + ' s · ' + peso + '.';
+    avisarEvidencia();
     return true;
   }
 
@@ -379,6 +421,7 @@
       foto = await prepararFoto(archivo);
       $('info-foto').textContent = 'Foto lista: ' + Math.max(1, Math.round(foto.size / 1024)) + ' KB.';
       $('quitar-foto').hidden = false;
+      avisarEvidencia();
     } catch (error) {
       foto = null;
       $('info-foto').textContent = 'No pudimos leer esa foto. Prueba con otra.';
@@ -389,6 +432,22 @@
     foto = null;
     $('info-foto').textContent = TEXTO_FOTO;
     $('quitar-foto').hidden = true;
+    document.dispatchEvent(new CustomEvent('patitas:evidencia'));
+  }
+
+  // #532: la foto (~200 KB) se guarda con el reporte para enviarla también si se guardó sin señal.
+  const aDatos = (blob) => new Promise((listo, falla) => {
+    const lector = new FileReader();
+    lector.onload = () => listo(lector.result);
+    lector.onerror = () => falla(lector.error);
+    lector.readAsDataURL(blob);
+  });
+  function aBlobDesdeDatos(datos) {
+    const [cabeza, base64] = datos.split(',');
+    const binario = atob(base64);
+    const bytes = new Uint8Array(binario.length);
+    for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+    return new Blob([bytes], { type: cabeza.slice(5, cabeza.indexOf(';')) || 'image/jpeg' });
   }
 
   async function subirFoto(codigo, clave, blob) {
@@ -421,6 +480,7 @@
     const datos = { descripcion: descripcion.value.trim() };
     if (direccion.value.trim()) datos.direccion = direccion.value.trim();
     if (gps) { datos.latitud = gps.latitud; datos.longitud = gps.longitud; }
+    if (foto) datos.con_foto = true;  // #532: el servidor exige foto o video (la foto se sube después)
     if ($('barrio').value) datos.barrio = $('barrio').value;  // #528: ya no se envía la comuna
     if (video) { datos.video_segundos = video.segundos; datos.video_mb = video.mb; }
     // RF-18: el contacto solo viaja si la persona marcó la autorización.
@@ -448,8 +508,15 @@
     evento.preventDefault();
     avisar('');
     if (!validar()) return;
+    // #532: sin señal solo se puede guardar la foto (un video pesa demasiado para el teléfono).
+    if (navigator.onLine === false && !foto) {
+      avisar('Sin señal no podemos guardar el video en el teléfono. Adjunta una foto para guardar '
+        + 'el reporte y enviarlo solo al volver la señal.', true);
+      return;
+    }
     const pendiente = { clave: nuevaClave(), datos: datosDelFormulario(),
-                        guardado_en: new Date().toISOString() };
+                        guardado_en: new Date().toISOString(),
+                        foto: foto ? await aDatos(foto).catch(() => null) : null };
     const piloto = Boolean(window.PatitasPiloto && window.PatitasPiloto.activo);
     // Primero se guarda: si la señal se cae a mitad del envío, el reporte no se pierde. Uno de
     // prueba (piloto) nunca entra a la cola: no debe poder enviarse después como real.
@@ -469,9 +536,11 @@
         window.PatitasPiloto.alRecibirCodigo(resultado.codigo);
       } else if (resultado.tipo === 'enviado') {
         limpiar();
-        window.Patitas.mostrarCodigo(resultado.codigo, elegido || fotoElegida ? 'Subiendo…' : '');
+        window.Patitas.mostrarCodigo(resultado.codigo, elegido ? 'Subiendo…' : '');
         const notas = [];
-        if (fotoElegida) notas.push(await subirFoto(resultado.codigo, pendiente.clave, fotoElegida));
+        // La foto ya subió con la cola (#532); en modo piloto no hay cola: se sube aquí.
+        if (resultado.notaFoto) notas.push(resultado.notaFoto);
+        else if (fotoElegida && !guardado) notas.push(await subirFoto(resultado.codigo, pendiente.clave, fotoElegida));
         if (elegido) notas.push(await subirVideo(resultado.codigo, pendiente.clave, elegido));
         if (notas.length) window.Patitas.mostrarCodigo(resultado.codigo, notas.join(' '));
       } else if (resultado.tipo === 'rechazado') {
@@ -480,7 +549,7 @@
         limpiar();  // ya está en la cola: así no se envía dos veces con otra clave
         avisar('Sin señal: guardamos tu reporte en este teléfono y lo enviaremos solo '
           + 'cuando vuelva la conexión. Mantén la app abierta o vuelve a abrirla después.'
-          + (elegido || fotoElegida ? ' El video y la foto no se guardan en el teléfono: solo se enviará el texto.' : ''));
+          + (elegido ? ' El video no se guarda en el teléfono: se enviarán el texto y la foto.' : ''));
       } else {
         avisar('Sin señal y este navegador no permite guardar el reporte. '
           + 'Intenta de nuevo cuando vuelva la conexión.', true);
@@ -539,8 +608,8 @@
 
   // Lo que pasos.js (y el mapa) necesitan del formulario, sin tocar su lógica.
   window.PatitasReporte = {
-    validarDescripcion, validarUbicacion, validarContacto, ponerUbicacion, contar,
-    ubicacion: () => gps, video: () => video,
+    validarDescripcion, validarUbicacion, validarEvidencia, validarContacto, ponerUbicacion, contar,
+    faltaPunto, ubicacion: () => gps, video: () => video, foto: () => foto,
   };
 
   window.addEventListener('online', reintentar);
