@@ -6,7 +6,7 @@ import math
 import re
 import time
 from datetime import UTC, datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import (
     APIRouter,
@@ -23,6 +23,7 @@ from app.adopciones.fotos import FotoInvalida, tipo_de_imagen
 from app.api.comun import Contexto, fecha_utc
 from app.dominio.modelos import (
     DECIDIDOS,
+    Deteccion,
     EstadoReporte,
     EstadoRescate,
     MotivoDescarte,
@@ -41,6 +42,37 @@ from app.usuarios.servicio import (
     PATRON_CORREO,
 )
 
+Nota = Annotated[float | None, Field(default=None, ge=0, le=1)]
+
+
+class CajaEntrada(BaseModel):
+    """#532: un recuadro de la foto, en proporción (0 a 1)."""
+
+    clase: Literal["perro", "gato"]
+    score: float = Field(ge=0, le=1)
+    x: float = Field(ge=0, le=1)
+    y: float = Field(ge=0, le=1)
+    w: float = Field(ge=0, le=1)
+    h: float = Field(ge=0, le=1)
+
+
+class DeteccionEntrada(BaseModel):
+    """#532: lo que vio el detector del teléfono. Es un aviso: se valida su forma, no se cree."""
+
+    animal: Literal["perro", "gato", "ninguno", "sin_analizar"]
+    confianza: Nota = None
+    cajas: list[CajaEntrada] = Field(default_factory=list, max_length=10)
+    video_visible: Nota = None
+    video_luz: Nota = None
+    video_nitidez: Nota = None
+    video_duracion: Nota = None
+
+    def a_dominio(self) -> Deteccion:
+        return Deteccion(animal=self.animal, confianza=self.confianza,
+                         cajas=tuple(c.model_dump() for c in self.cajas),
+                         video_visible=self.video_visible, video_luz=self.video_luz,
+                         video_nitidez=self.video_nitidez, video_duracion=self.video_duracion)
+
 
 class ReporteEntrada(BaseModel):
     descripcion: str = Field(max_length=config.MAX_CARACTERES_DESCRIPCION)  # A-01 (#235)
@@ -51,6 +83,7 @@ class ReporteEntrada(BaseModel):
     video_mb: float | None = Field(default=None, ge=0)
     comuna: int | None = Field(default=None, ge=1, le=10)  # HU-06; #528: la PWA ya no la envía
     con_foto: bool = False  # #532: trae foto (se sube después con la misma clave)
+    deteccion: DeteccionEntrada | None = None  # #532: lo que vio el detector del teléfono
     barrio: str | None = Field(default=None, max_length=config.MAX_CARACTERES_BARRIO)  # #528
     # RF-18 (#111): opcional y con autorización expresa; se guarda cifrado (RNF-08).
     contacto: str | None = Field(default=None, max_length=120)
@@ -292,6 +325,9 @@ def crear_rutas_reportes(ctx: Contexto) -> APIRouter:
                    duracion_ms=round((time.perf_counter() - inicio) * 1000, 1))
         if contacto and r.contacto_cifrado is None:
             r.contacto_cifrado = contacto
+            repositorio.guardar(r)
+        if datos.deteccion and r.deteccion is None:  # #532: se guarda una vez, con el reporte
+            r.deteccion = datos.deteccion.a_dominio()
             repositorio.guardar(r)
         return {"codigo": r.codigo, "estado": r.estado.value}
 

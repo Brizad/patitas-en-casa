@@ -54,6 +54,23 @@ class Ubicacion:
         return tiene_gps or bool(self.direccion and self.direccion.strip())
 
 
+ANIMALES_DETECTABLES = ("perro", "gato", "ninguno", "sin_analizar")
+
+
+@dataclass(frozen=True)
+class Deteccion:
+    """#532: lo que vio el detector del teléfono (COCO-SSD) en la foto y el video. Es un aviso para
+    el veterinario, no una regla: la decisión sigue siendo suya (RN-06)."""
+
+    animal: str  # perro, gato, ninguno o sin_analizar
+    confianza: float | None = None  # la máxima, de 0 a 1
+    cajas: tuple[dict, ...] = ()  # recuadros de la foto: clase, score y x, y, w, h de 0 a 1
+    video_visible: float | None = None  # % de cuadros con el animal (0 a 1)
+    video_luz: float | None = None  # notas de calidad del video, de 0 a 1
+    video_nitidez: float | None = None
+    video_duracion: float | None = None
+
+
 @dataclass
 class Reporte:
     """Reporte de emergencia hecho por un ciudadano, sin cuenta (RF-01)."""
@@ -69,6 +86,7 @@ class Reporte:
     creado_en: datetime = field(default_factory=lambda: datetime.now(UTC))
     version_modelo: str | None = None  # RF-20: quién sugirió; None en falla segura (RN-03)
     contacto_cifrado: str | None = None  # RF-18: opcional, autorizado y cifrado (RNF-08)
+    deteccion: Deteccion | None = None  # #532: None en los reportes de antes
 
 
 @dataclass

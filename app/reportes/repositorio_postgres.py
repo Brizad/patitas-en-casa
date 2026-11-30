@@ -15,6 +15,7 @@ from app.dominio.modelos import (
     DECIDIDOS,
     DecisionTriaje,
     Descarte,
+    Deteccion,
     EstadoReporte,
     MotivoDescarte,
     Prioridad,
@@ -195,6 +196,7 @@ def _a_fila(reporte: Reporte) -> dict:
         "direccion": reporte.ubicacion.direccion,
         "comuna": reporte.ubicacion.comuna,
         "barrio": reporte.ubicacion.barrio,
+        **_columnas_deteccion(reporte.deteccion),
         "video_segundos": reporte.video_segundos,
         "estado": reporte.estado.value,
         "prioridad": reporte.prioridad.value if reporte.prioridad else None,
@@ -204,6 +206,25 @@ def _a_fila(reporte: Reporte) -> dict:
         "version_modelo": reporte.version_modelo,
         "contacto_cifrado": reporte.contacto_cifrado,
     }
+
+
+_NOTAS_VIDEO = ("video_visible", "video_luz", "video_nitidez", "video_duracion")
+
+
+def _columnas_deteccion(d: Deteccion | None) -> dict:
+    """#532: una columna por dato (la migración 0044 solo agrega columnas)."""
+    if d is None:
+        return {"animal_detectado": None, "animal_confianza": None, "foto_cajas": None,
+                **dict.fromkeys(_NOTAS_VIDEO)}
+    return {"animal_detectado": d.animal, "animal_confianza": d.confianza,
+            "foto_cajas": list(d.cajas), **{n: getattr(d, n) for n in _NOTAS_VIDEO}}
+
+
+def _deteccion(fila: RowMapping) -> Deteccion | None:
+    if fila["animal_detectado"] is None:
+        return None
+    return Deteccion(animal=fila["animal_detectado"], confianza=fila["animal_confianza"],
+                     cajas=tuple(fila["foto_cajas"] or ()), **{n: fila[n] for n in _NOTAS_VIDEO})
 
 
 def _a_reporte(fila: RowMapping) -> Reporte:
@@ -220,4 +241,5 @@ def _a_reporte(fila: RowMapping) -> Reporte:
         creado_en=fila["creado_en"],
         version_modelo=fila["version_modelo"],
         contacto_cifrado=fila["contacto_cifrado"],
+        deteccion=_deteccion(fila),
     )
