@@ -35,6 +35,9 @@ AVISAR_REGISTRO_DUPLICADO = False
 # Auditoría A-02 (#237): reportes públicos por IP en la misma ventana. Generoso: varios
 # vecinos pueden compartir la IP del operador móvil; un robot manda cientos.
 REPORTES_MAXIMOS_POR_IP = 20
+# #532: además, máximo 3 reportes por hora por IP + identificador del teléfono (X-Dispositivo).
+REPORTES_POR_HORA = 3
+VENTANA_REPORTES_POR_HORA_MINUTOS = 60
 
 # Auditoría A-01 (#235): topes del reporte público (los mismos de la PWA) y de cualquier
 # cuerpo JSON o de formulario. Las subidas de video y fotos tienen sus propios límites.
