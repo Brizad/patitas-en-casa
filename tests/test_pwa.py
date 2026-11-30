@@ -556,8 +556,8 @@ def test_532_la_zona_de_la_pwa_es_la_misma_del_servidor():
 
     js = (CARPETA_PWA / "reportar.js").read_text(encoding="utf-8")
     a = config.AREA_ATENCION
-    assert (f"const AREA = {{ sur: {a['sur']:.2f}, norte: {a['norte']:.2f}, oeste: {a['oeste']:.2f}, "
-            f"este: {a['este']:.2f} }};") in js
+    assert (f"const AREA = {{ sur: {a['sur']:.2f}, norte: {a['norte']:.2f}, "
+            f"oeste: {a['oeste']:.2f}, este: {a['este']:.2f} }};") in js
     barrios = (CARPETA_PWA / "barrios.js").read_text(encoding="utf-8")
     assert f"bbox={a['oeste']},{a['sur']:.2f},{a['este']},{a['norte']:.2f}" in barrios  # Photon
 
