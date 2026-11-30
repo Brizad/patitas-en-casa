@@ -22,6 +22,7 @@
 <script src="vendor/leaflet/leaflet.js" defer></script>
 <script src="mapa.js" defer></script>
 <script src="barrios.js" defer></script>
+<script src="detector.js" defer></script>
 <script src="seguimiento-mapa.js" defer></script>
 <script src="/diseno/animaciones.js" defer></script>
 </head>
@@ -127,6 +128,8 @@
         <div class="paso" data-paso="3" role="group" aria-labelledby="titulo-paso-3" hidden>
           <h2 class="h paso-titulo" id="titulo-paso-3" tabindex="-1">Foto o video</h2>
           <p class="paso-sub">Adjunta al menos uno (pueden ser los dos): así el veterinario ve qué tan grave está.</p>
+          <!-- #532: detector de perro o gato en el teléfono (detector.js); se carga en este paso. -->
+          <p class="ayuda detector-estado" id="detector-estado" role="status" hidden></p>
           <div class="videos" id="acciones-video" role="group" aria-labelledby="titulo-paso-3">
             <button type="button" class="video-tarjeta video-tarjeta--rosa hunde" id="grabar-video"><span class="video-circulo" aria-hidden="true"><span class="rec"></span></span><span class="h">Grabar video</span></button>
             <button type="button" class="video-tarjeta video-tarjeta--celeste hunde" id="elegir-video"><span class="video-circulo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01"/></svg></span><span class="h">Elegir de la galería</span></button>
@@ -145,6 +148,16 @@
           <p class="video-info" id="info-video" role="status">Máximo 60 segundos y 50 MB. Grábalo de
             lado, que se vea el animal completo.</p>
           <span class="err-campo" id="error-video" hidden></span>
+          <div class="video-vista" id="video-vista" hidden><canvas id="video-lienzo" aria-hidden="true"></canvas></div>
+          <div class="video-calidad" id="video-calidad" hidden>
+            <ul class="medidor" aria-label="Calidad del video">
+              <li><span>Animal visible</span><span class="barra-calidad" id="calidad-visible" role="meter" aria-label="Animal visible" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span></li>
+              <li><span>Luz</span><span class="barra-calidad" id="calidad-luz" role="meter" aria-label="Luz" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span></li>
+              <li><span>Nitidez</span><span class="barra-calidad" id="calidad-nitidez" role="meter" aria-label="Nitidez" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span></li>
+              <li><span>Duración</span><span class="barra-calidad" id="calidad-duracion" role="meter" aria-label="Duración" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></span></li>
+            </ul>
+            <p class="detector-resultado" id="video-veredicto" role="status"></p>
+          </div>
           <!-- #504: la foto. Se reduce (1280 px, ~200 KB) y se le quita el EXIF (y el GPS)
                en el teléfono antes de enviarla; solo la ve el personal del refugio. -->
           <div class="foto-reporte" id="bloque-foto">
@@ -152,6 +165,12 @@
             <button type="button" class="secundario hunde" id="elegir-foto">Tomar o elegir una foto</button>
             <input type="file" id="foto" accept="image/*" capture="environment" hidden>
             <p class="video-info" id="info-foto" role="status">Se envía más liviana y sin los datos de ubicación de la foto.</p>
+            <div class="foto-vista" id="foto-vista" hidden><img id="foto-previa" alt="La foto que vas a enviar"><canvas id="foto-lienzo" aria-hidden="true"></canvas><span class="escaner" aria-hidden="true"></span></div>
+            <p class="detector-resultado" id="foto-resultado" role="status"></p>
+            <div class="foto-acciones" id="foto-acciones" hidden>
+              <button type="button" class="pildora" id="tomar-otra">Tomar otra</button>
+              <button type="button" class="pildora" id="enviar-asi">Enviar así</button>
+            </div>
             <button type="button" class="pildora" id="quitar-foto" hidden>Quitar la foto</button>
           </div>
           <p class="caja-punteada caja-punteada--blanca"><svg class="perrito" viewBox="0 0 54 40" aria-hidden="true"><rect x="2" y="6" width="50" height="28" rx="6" fill="#FFE9A6" stroke="#2B2340" stroke-width="2"/><ellipse cx="26" cy="22" rx="12" ry="6" fill="#E3A866" stroke="#2B2340" stroke-width="1.6"/><circle cx="38" cy="17" r="5" fill="#E3A866" stroke="#2B2340" stroke-width="1.6"/></svg><span><b>Grábalo de lado</b>, que se vea el animal completo. Máximo 60 segundos y 50 MB.</span></p>
