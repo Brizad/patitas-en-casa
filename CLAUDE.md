@@ -53,8 +53,10 @@ veterinarios y control de cupos del refugio.
 
 ## Reglas de negocio vigentes (no romper)
 
-- **RN-01**: el reporte exige descripción de 20 caracteres o más y ubicación (GPS o dirección);
-  video opcional de máximo 60 s y 50 MB.
+- **RN-01**: el reporte exige descripción de 20 caracteres o más y ubicación; video de máximo
+  60 s y 50 MB. Desde #532 (decisión del autor): la ubicación es un **punto** (GPS o pin) dentro de
+  `AREA_ATENCION` (la dirección es solo referencia) y hace falta una foto o un video (`con_foto` o
+  `video_segundos`); 422 si no. Máximo 3 reportes por hora por IP + teléfono (`X-Dispositivo`, 429).
 - **RN-02**: confianza < 0,6 con prioridad media o baja ⇒ estado "requiere revisión"
   (nunca se asigna baja o media automática con baja confianza). Crítica y alta no se degradan.
 - **RN-03**: si el clasificador falla o no responde en 10 s ⇒ falla segura: prioridad alta,

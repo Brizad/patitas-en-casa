@@ -44,7 +44,8 @@ def test_a08_un_cuerpo_chunked_de_mas_de_un_mega_tambien_se_rechaza():
 
 def test_a08_un_reporte_chunked_pequeno_pasa():
     import json
-    cuerpo = json.dumps({"descripcion": TEXTO, **UBICACION}).encode()
+    cuerpo = json.dumps({"descripcion": TEXTO, **UBICACION, "latitud": 7.8939, "longitud": -72.5078,
+                         "con_foto": True}).encode()  # #532: punto y foto
     r = cliente().post("/reportes", content=iter([cuerpo[:20], cuerpo[20:]]),
                        headers={"Content-Type": "application/json"})
     assert "content-length" not in r.request.headers

@@ -2,6 +2,7 @@
 // ciudadano con su posición en la cola. Archivar y los atrasados (más de 72 h) los cubre pytest:
 // aquí no se puede envejecer un reporte.
 import { expect, test } from "@playwright/test";
+import { reporteApi } from "./rescate-comun.mjs";
 
 const CLAVE = process.env.PATITAS_DEMO_CONTRASENA;
 const NIVELES = ["urgente", "alta", "normal"];
@@ -85,9 +86,9 @@ for (const [ancho, alto] of [[1440, 900], [390, 844]]) {
 }
 
 test("el ciudadano ve su lugar en la cola y la hora de cada paso", async ({ page, request }) => {
-  const r = await request.post("/reportes", { data: {
+  const r = await request.post("/reportes", reporteApi({
     descripcion: "Gato con una pata lastimada en el parque, cojea pero come bien",
-    direccion: "Parque Santander, Cúcuta" } });
+    direccion: "Parque Santander, Cúcuta" }));
   const { codigo } = await r.json();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/app/#estado/${codigo}`);

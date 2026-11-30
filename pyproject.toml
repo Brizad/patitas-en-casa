@@ -8,7 +8,8 @@ requires-python = ">=3.11"
 testpaths = ["tests"]
 # #125: el trabajador de video vive en servicios/video (paquete patitas_video).
 pythonpath = [".", "servicios/video"]
-markers = ["postgres: necesita la base de pruebas PostgreSQL (POSTGRES_DB_PRUEBAS)"]
+markers = ["postgres: necesita la base de pruebas PostgreSQL (POSTGRES_DB_PRUEBAS)",
+           "reporte_tal_cual: envía POST /reportes sin completar punto, evidencia ni teléfono (#532)"]
 
 [tool.ruff]
 line-length = 100

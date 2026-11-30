@@ -119,7 +119,9 @@ def test_api_descartar_sale_de_la_cola_y_el_seguimiento_no_muestra_el_motivo():
     assert c.get("/cola", headers=sesion(c)).json() == []
     seguimiento = c.get(f"/reportes/{codigo}/seguimiento")
     pasos = seguimiento.json()["pasos"]
-    assert [p["nombre"] for p in pasos] == ["Recibido", "Descartado"]
+    # #532: el falso se ve como el archivado: «Cerrado · No pudimos verificar el reporte».
+    assert [(p["nombre"], p["detalle"]) for p in pasos] == [
+        ("Recibido", None), ("Cerrado", "No pudimos verificar el reporte")]
     assert MOTIVO not in seguimiento.text and "falso" not in seguimiento.text
     repetido = c.post(f"/reportes/{codigo}/descarte",
                       json={"motivo": "falso", "justificacion": MOTIVO}, headers=sesion(c))
