@@ -1,2 +1,5 @@
 # Los scripts de Linux deben tener fin de línea LF aunque se editen en Windows.
 *.sh text eol=lf
+
+# #532: pesos del detector (TensorFlow.js): binarios, nunca convertir finales de línea.
+app/pwa/vendor/coco-ssd/modelo/group1-shard* binary
