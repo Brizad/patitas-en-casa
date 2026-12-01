@@ -108,7 +108,8 @@ def cargar_demo(d: Dependencias, contrasena: str) -> bool:
     vet, resc = cuentas["veterinaria"], cuentas["rescatista"]
     d.rescates.cambiar_disponibilidad(resc, True)  # zona vacía = toda la ciudad
 
-    codigos = [d.reportes.registrar(texto, Ubicacion(lat, lon, None, comuna)).codigo
+    # #539: el servicio exige foto o video (#532), como en la PWA; la demo no sube la imagen.
+    codigos = [d.reportes.registrar(texto, Ubicacion(lat, lon, None, comuna), con_foto=True).codigo
                for texto, lat, lon, comuna in REPORTES]
     # El primero (atropellado): confirmado, aceptado y trasladado al refugio.
     d.confirmaciones.confirmar(codigos[0], vet)

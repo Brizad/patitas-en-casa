@@ -69,4 +69,5 @@ class _Repo:
 def test_el_servicio_rechaza_el_texto_sin_sentido_con_mensaje_claro():
     servicio = ServicioReportes(_Repo(), _Triaje())
     with pytest.raises(ReporteInvalido, match=MENSAJE):
-        servicio.registrar("Eksowpwpwowowowlwkksksks", Ubicacion(direccion="Calle 10 #5-20"))
+        servicio.registrar("Eksowpwpwowowowlwkksksks", Ubicacion(7.89, -72.5, "Calle 10 #5-20"),
+                           con_foto=True)  # #539: con punto y foto, solo falla el texto

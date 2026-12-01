@@ -41,6 +41,40 @@ class MotivoDescarte(StrEnum):
     ARCHIVADO = "archivado"
 
 
+class ReporteInvalido(ValueError):
+    """El reporte no cumple RN-01. El mensaje es el que lee el ciudadano (la API responde 422)."""
+
+
+class UbicacionSinPunto(ReporteInvalido):
+    """#532: sin punto (GPS o pin) no hay reporte; la dirección es solo una referencia."""
+
+    def __init__(self) -> None:
+        super().__init__("Marca en el mapa dónde está o usa tu GPS.")
+
+
+class FueraDeZona(ReporteInvalido):
+    def __init__(self) -> None:
+        super().__init__("Ese punto está fuera de nuestra zona de atención.")
+
+
+class SinEvidencia(ReporteInvalido):
+    def __init__(self) -> None:
+        super().__init__("Adjunta al menos una foto o un video del animal.")
+
+
+@dataclass(frozen=True)
+class Area:
+    """#539: recuadro de la zona de atención. Llega como parámetro: el dominio no lee config."""
+
+    sur: float
+    norte: float
+    oeste: float
+    este: float
+
+    def contiene(self, latitud: float, longitud: float) -> bool:
+        return self.sur <= latitud <= self.norte and self.oeste <= longitud <= self.este
+
+
 @dataclass
 class Ubicacion:
     latitud: float | None = None
@@ -50,8 +84,20 @@ class Ubicacion:
     barrio: str | None = None  # #528: barrio elegido del autocompletado (OpenStreetMap), opcional
 
     def es_valida(self) -> bool:
-        tiene_gps = self.latitud is not None and self.longitud is not None
-        return tiene_gps or bool(self.direccion and self.direccion.strip())
+        """La regla de antes de #532 (punto o dirección). La usa solo el piloto, que no guarda
+        reportes; un reporte nuevo pasa además por validar_punto."""
+        return self.tiene_punto() or bool(self.direccion and self.direccion.strip())
+
+    def tiene_punto(self) -> bool:
+        return self.latitud is not None and self.longitud is not None
+
+    def validar_punto(self, area: Area) -> None:
+        """#532 / #539 (RN-01): punto obligatorio y dentro del área. Se aplica al registrar, no
+        al leer: los reportes viejos con solo dirección se siguen leyendo."""
+        if not self.tiene_punto():
+            raise UbicacionSinPunto()
+        if not area.contiene(self.latitud, self.longitud):
+            raise FueraDeZona()
 
 
 ANIMALES_DETECTABLES = ("perro", "gato", "ninguno", "sin_analizar")

@@ -204,19 +204,14 @@ def guardar_foto_del_reporte(repositorio, repositorio_rescates, codigo: str, dat
 PATRON_DISPOSITIVO = re.compile(r"^[0-9a-f]{16,64}$")
 
 
-def validar_punto_y_evidencia(datos: ReporteEntrada) -> None:
-    """#532: el punto (GPS o pin) es obligatorio y debe caer en la zona de atención; y hace falta
-    al menos una foto o un video. Igual que la PWA, pero aquí es la regla (422)."""
-    if datos.latitud is None or datos.longitud is None:
-        raise HTTPException(status_code=422, detail="Marca en el mapa dónde está o usa tu GPS.")
-    area = config.AREA_ATENCION
-    if not (area["sur"] <= datos.latitud <= area["norte"]
-            and area["oeste"] <= datos.longitud <= area["este"]):
-        raise HTTPException(status_code=422,
-                            detail="Ese punto está fuera de nuestra zona de atención.")
-    if not datos.con_foto and datos.video_segundos is None:
-        raise HTTPException(status_code=422,
-                            detail="Adjunta al menos una foto o un video del animal.")
+def validar_punto_y_evidencia(reportes, ubicacion: Ubicacion, datos: ReporteEntrada) -> None:
+    """#532: la regla (punto en la zona y foto o video) es del dominio y del servicio (#539);
+    aquí solo se traduce a 422 con el mismo mensaje. Se llama antes del límite por hora para
+    que un reporte inválido no gaste el cupo."""
+    try:
+        reportes.validar_punto_y_evidencia(ubicacion, datos.con_foto, datos.video_segundos)
+    except ReporteInvalido as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 def contar_reporte_por_hora(limite_intentos, ip: str, dispositivo: str | None) -> None:
@@ -235,13 +230,13 @@ def contar_reporte_por_hora(limite_intentos, ip: str, dispositivo: str | None) -
 
 
 def admitir_reporte(limite_intentos, ip: str, dispositivo: str | None, datos: ReporteEntrada,
-                    nuevo_intento: bool) -> None:
+                    nuevo_intento: bool, reportes, ubicacion: Ubicacion) -> None:
     """A-02: todo intento nuevo cuenta por IP, salga bien o no. #532: después se valida el punto y
     la evidencia (422) y el límite por hora cuenta solo los reportes válidos (un reporte viejo
     guardado sin punto no le gasta el cupo a nadie). Un reenvío con la misma clave no cuenta."""
     if nuevo_intento:
         contar_reporte_por_ip(limite_intentos, ip)
-    validar_punto_y_evidencia(datos)
+    validar_punto_y_evidencia(reportes, ubicacion, datos)
     if nuevo_intento:
         contar_reporte_por_hora(limite_intentos, ip, dispositivo)
 
@@ -263,8 +258,10 @@ def registrar_reporte(reportes, datos: ReporteEntrada, ubicacion: Ubicacion, vid
                       clave: str | None):
     """RF-01 / RF-12 (#61): sin clave siempre crea; con clave, un reenvío devuelve el mismo."""
     if clave is None:
-        return reportes.registrar(datos.descripcion, ubicacion, *video), True
-    return reportes.registrar_una_vez(clave, datos.descripcion, ubicacion, *video)
+        return reportes.registrar(datos.descripcion, ubicacion, *video,
+                                  con_foto=datos.con_foto), True
+    return reportes.registrar_una_vez(clave, datos.descripcion, ubicacion, *video,
+                                      con_foto=datos.con_foto)
 
 
 # RF-12 (#61): la PWA la genera al crear el reporte (32 caracteres hex) y la repite al reenviar.
@@ -302,10 +299,11 @@ def crear_rutas_reportes(ctx: Contexto) -> APIRouter:
         código con 200 en vez de crear otro; sin el encabezado funciona como antes.
         A-02 (#237): máximo REPORTES_MAXIMOS_POR_IP reportes nuevos por IP en la ventana.
         #532: punto en la zona y foto o video obligatorios (422); 3 por hora por teléfono (429)."""
-        admitir_reporte(limite_intentos, ip_de(peticion), peticion.headers.get("x-dispositivo"),
-                        datos, clave is None or repositorio.buscar_por_clave(clave) is None)
         ubicacion = Ubicacion(datos.latitud, datos.longitud, datos.direccion, datos.comuna,
                               (datos.barrio or "").strip() or None)
+        admitir_reporte(limite_intentos, ip_de(peticion), peticion.headers.get("x-dispositivo"),
+                        datos, clave is None or repositorio.buscar_por_clave(clave) is None,
+                        reportes, ubicacion)
         video = (datos.video_segundos, datos.video_mb)
         contacto = contacto_cifrado(datos, cifrador)
         with tracer.start_as_current_span("reportes.registrar") as span:
