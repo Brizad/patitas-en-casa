@@ -1,5 +1,7 @@
 # Patitas en Casa con un solo comando (II-03, I1): docker compose up --build
 # Requiere el .env (copia de .env.example con tu contraseña y PATITAS_JWT_SECRETO).
+# Prueba local sin tocar el .env real (DT-08, #541): un .env.docker con valores de prueba y
+# PATITAS_ENV_FILE=.env.docker, y luego  docker compose --env-file .env.docker up --build -d
 services:
   db:
     image: postgres:17
@@ -16,7 +18,7 @@ services:
 
   api:
     build: .
-    env_file: .env
+    env_file: ${PATITAS_ENV_FILE:-.env}   # #541: con --env-file .env.docker, el de prueba
     environment:
       POSTGRES_HOST: db        # dentro de Compose la base se llama «db», no localhost
       POSTGRES_PORT: "5432"
