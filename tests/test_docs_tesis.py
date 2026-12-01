@@ -13,6 +13,7 @@ def test_el_catalogo_trae_todas_las_rutas_con_quien_y_codigos():
     assert "| POST | `/reportes` | público | 201, 422, 429 |" in catalogo
     assert "| POST | `/refugio/ingresos` | coordinador | 201, 401, 403," in catalogo
     assert "`/video/trabajos/{id_}/vista` | trabajador de video" in catalogo
+    assert "recibe 503 con `Retry-After: 30`" in catalogo  # #540: base caída
 
 
 def test_el_diccionario_y_el_er_traen_todas_las_tablas():
