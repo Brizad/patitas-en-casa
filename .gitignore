@@ -6,6 +6,7 @@ __pycache__/
 .coverage
 htmlcov/
 .env
+.env.docker
 
 # Panel React (#64): dependencias y compilación (se genera con «npm run build» en panel/)
 panel/node_modules/
