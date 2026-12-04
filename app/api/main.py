@@ -31,6 +31,7 @@ from app.ajustes import (
     AjustesIp,
     cargar_ajustes,
     cargar_ajustes_correo,
+    cargar_ajustes_demo,
     cargar_ajustes_ip,
     cargar_ajustes_seguridad,
     cargar_ajustes_tareas,
@@ -48,6 +49,7 @@ from app.api.middlewares import ciclo_de_vida, instalar_despertador, instalar_mi
 from app.api.piloto import crear_rutas_piloto
 from app.api.rutas_admin import crear_rutas_admin
 from app.api.rutas_adopciones import crear_rutas_adopciones
+from app.api.rutas_demo import crear_rutas_demo
 from app.api.rutas_indicadores import crear_rutas_indicadores
 from app.api.rutas_perfil_adopcion import crear_rutas_perfil_adopcion
 from app.api.rutas_refugio import crear_rutas_refugio
@@ -90,6 +92,7 @@ from app.seguridad.tokens import EmisorTokens
 from app.tareas_de_fondo import Reposo, TareaDeFondo
 from app.triaje.combinado import triaje_por_defecto
 from app.triaje.servicio import ServicioTriaje
+from app.usuarios.cambio_de_rol import ServicioCambioDeRol
 from app.usuarios.intentos import (
     LimiteIntentos,
 )
@@ -180,6 +183,14 @@ def _docs_publicas(pedido: bool | None) -> bool:
     return os.getenv("PATITAS_DOCS_PUBLICAS", "").strip().lower() in {"1", "true", "si", "sí"}
 
 
+def _demo_activa(pedido: bool | None, motor: Engine | None, contrasena: str | None) -> bool:
+    """#545: el parámetro de crear_app gana; con PostgreSQL, PATITAS_DEMO_ACTIVA; en las
+    pruebas en memoria, que se hayan pedido los datos de demostración."""
+    if pedido is not None:
+        return pedido
+    return cargar_ajustes_demo().activa if motor is not None else contrasena is not None
+
+
 def _tareas_activas(pedido: bool | None) -> bool:
     """#388: el parámetro de crear_app gana; si no hay, PATITAS_TAREAS_DE_FONDO (encendidas)."""
     activas = cargar_ajustes_tareas().tareas_de_fondo if pedido is None else pedido
@@ -213,7 +224,8 @@ def crear_app(repositorio: RepositorioReportes | None = None,
               directorio_videos: str | None = None,
               revisar_videos_cada_s: float | None = config.REVISION_VIDEOS_SEGUNDOS,
               tareas_de_fondo: bool | None = None,
-              docs_publicas: bool | None = None) -> FastAPI:
+              docs_publicas: bool | None = None,
+              demo_activa: bool | None = None) -> FastAPI:
     """Sin argumentos usa PostgreSQL, la clave JWT y el SMTP del .env; las pruebas inyectan
     dobles. Si se inyectan los tres repositorios y no el límite de intentos, los intentos
     fallidos se cuentan en memoria. Mientras la app corre se revisan los rescates sin aceptar
@@ -326,6 +338,9 @@ def crear_app(repositorio: RepositorioReportes | None = None,
                       if not nombre.startswith("_")})
 
     app.include_router(crear_rutas_admin(ctx))  # DT-13 (#267)
+    if _demo_activa(demo_activa, motor, contrasena_demo):  # #545: apagado, las rutas no existen
+        app.include_router(crear_rutas_demo(ctx, ServicioCambioDeRol(
+            repositorio_usuarios, repositorio_bitacora, limite_intentos)))
 
     app.include_router(crear_rutas_adopciones(ctx))  # DT-13 (#267)
     app.include_router(crear_rutas_perfil_adopcion(ctx))  # #508

@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Protocol
 
 from app.config import (
+    CAMBIOS_DEMO_POR_IP,
     INTENTOS_MAXIMOS,
     INTENTOS_MAXIMOS_POR_IP,
     REGISTROS_MAXIMOS_POR_IP,
@@ -91,6 +92,7 @@ class LimiteIntentos:
                           "reporte": REPORTES_MAXIMOS_POR_IP}
                          if maximos is None else dict(maximos))
         self._maximos.setdefault("reporte_hora", REPORTES_POR_HORA)  # #532
+        self._maximos.setdefault("demo_rol", CAMBIOS_DEMO_POR_IP)  # #545
         # #532: cada tipo de clave puede tener su propia ventana; las demás usan «ventana».
         self._ventanas = {"reporte_hora": timedelta(minutes=VENTANA_REPORTES_POR_HORA_MINUTOS)}
         if maximo < 1 or any(m < 1 for m in self._maximos.values()):
