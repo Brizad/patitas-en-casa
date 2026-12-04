@@ -12,6 +12,7 @@ import { FLECHA, Huella, Icono } from "./Ilustraciones";
 import {
   NOMBRE_PRIORIDAD, evidenciaLegible, explicarSugerencia, haceCuanto, nombreModelo, sugerida,
 } from "./mensajes";
+import MapaTurno from "./MapaTurno";
 import { Lugar } from "./MiniMapa";
 import { barrasCalidad, esperaCorta, etiquetaDeteccion, momentoCorto, queEs, zonaDe } from "./panelVet";
 import VideoDelReporte from "./VideoDelReporte";
@@ -24,22 +25,17 @@ function Anillo({ confianza }: { confianza: number }) {
 
 const minutosYSegundos = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 
-export default function ColaDetalle({ token, esVet, reporte: r, alCerrar, alTerminar }: {
-  token: string; esVet: boolean; reporte: ReporteEnCola | null; alCerrar: () => void;
-  alTerminar: (codigo: string, texto: string) => void;
+export default function ColaDetalle({ token, esVet, reporte: r, casos, alElegir, alCerrar, alTerminar }: {
+  token: string; esVet: boolean; reporte: ReporteEnCola | null; casos: ReporteEnCola[];
+  alElegir: (codigo: string) => void; alCerrar: () => void; alTerminar: (codigo: string, texto: string) => void;
 }) {
   const titulo = useRef<HTMLHeadingElement>(null);
   // Al elegir un caso, el foco (y la vista) van al detalle, donde están las acciones (#121).
   useEffect(() => {
     if (r) { titulo.current?.focus(); titulo.current?.scrollIntoView?.({ block: "nearest" }); }
   }, [r?.codigo]);
-  if (!r) {
-    return (
-      <div className="vet-card vet-detalle vet-detalle--vacio">
-        <p className="ds-vacio"><strong>Elige un reporte de la lista.</strong>
-          Verás qué pasó, dónde y cuándo, y podrás confirmar o ajustar su prioridad.</p>
-      </div>);
-  }
+  // #546: sin reporte elegido, el «Mapa del turno» en vez del recuadro vacío.
+  if (!r) return <MapaTurno casos={casos} alElegir={alElegir} />;
   const zona = zonaDe(r.ubicacion);
   const que = queEs(r);
   const u = r.ubicacion;
@@ -55,6 +51,7 @@ export default function ColaDetalle({ token, esVet, reporte: r, alCerrar, alTerm
   return (
     <article className="vet-card vet-detalle" aria-labelledby="vet-detalle-titulo">
       <button className="vet-volver" onClick={alCerrar}><Icono d={FLECHA.izq} tam={18} /> Volver a la cola</button>
+      <button className="vet-volver-mapa" onClick={alCerrar}><span aria-hidden="true">←</span> Volver al mapa</button>
       <div className={`vet-hero${r.foto ? "" : " vet-hero--sin-foto"}`}>
         {r.foto ? <FotoPrivada token={token} url={r.foto} alt={`Foto del reporte ${r.codigo}`} className="vet-hero-foto" />
           : <span className="vet-hero-patita" aria-hidden="true"><Huella tam={92} color="#C9BDF5" /></span>}

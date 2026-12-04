@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReporteEnCola } from "./api";
 import {
-  Semana, barrasCalidad, estadoTarjeta, semanaVacia, barrasSemana, esperaCorta, etiquetaDeteccion, fechaDeHoy, filtrarCola, momentoCorto, nombreCorto, resumenCola, textoMinutos,
+  Semana, barrasCalidad, casosAbiertos, estadoTarjeta, pinesDelTurno, semanaVacia, barrasSemana, esperaCorta, etiquetaDeteccion, fechaDeHoy, filtrarCola, momentoCorto, nombreCorto, resumenCola, textoMinutos,
   tituloEvento,
 } from "./panelVet";
 
@@ -102,5 +102,26 @@ describe("panel del veterinario más claro (#546)", () => {
     const semana: Semana = { dias: [], hoy: "2026-12-03", total: 0, revisados_hoy: 0, tiempo_medio_minutos: null };
     expect(semanaVacia(semana)).toBe(true);
     expect(semanaVacia({ ...semana, total: 2 })).toBe(false);
+  });
+});
+
+describe("mapa del turno (#546)", () => {
+  it("un pin por caso abierto con punto, del color de su prioridad", () => {
+    const punto = { latitud: 7.89, longitud: -72.5, direccion: null, comuna: null };
+    const pines = pinesDelTurno([
+      caso("A", { prioridad: "critica", ubicacion: punto }),
+      caso("B", { prioridad: "baja", ubicacion: { ...punto, latitud: 7.9 } }),
+      caso("C"), // sin punto (reportes viejos): no va al mapa
+    ]);
+    expect(pines).toEqual([
+      { codigo: "A", prioridad: "critica", color: "#D93B3B", latitud: 7.89, longitud: -72.5 },
+      { codigo: "B", prioridad: "baja", color: "#5BBF7A", latitud: 7.9, longitud: -72.5 },
+    ]);
+  });
+
+  it("cuenta los casos abiertos en español", () => {
+    expect(casosAbiertos(1)).toBe("1 caso abierto");
+    expect(casosAbiertos(9)).toBe("9 casos abiertos");
+    expect(casosAbiertos(0)).toBe("No hay casos abiertos");
   });
 });

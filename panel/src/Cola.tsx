@@ -142,8 +142,11 @@ export default function Cola({ token, cuenta, alContar }: {
               </ul>
             </>)}
         </div>
-        <ColaDetalle token={token} esVet={esVet} reporte={detalle} alCerrar={() => setElegido(null)}
-          alTerminar={terminado} />
+        <ColaDetalle token={token} esVet={esVet} reporte={detalle} casos={filtrados} alCerrar={() => setElegido(null)}
+          alElegir={(codigo) => { // #546: un pin del mapa abre el caso y su pestaña de la cola
+            setPestana(reportes.find((x) => x.codigo === codigo)?.atrasado ? "atrasados" : "revisar");
+            setElegido(codigo);
+          }} alTerminar={terminado} />
         {esVet && (
           <div className="vet-lado">
             <TuSemana semana={semana} />
