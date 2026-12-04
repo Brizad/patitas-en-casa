@@ -29,6 +29,7 @@ from app.usuarios.contrasenas import ContrasenaInvalida
 from app.usuarios.intentos import (
     clave_correo,
     clave_ip,
+    clave_renovacion,
 )
 from app.usuarios.repositorio import CorreoDuplicado
 from app.usuarios.servicio import (
@@ -150,6 +151,19 @@ def _iniciar_sesion(ctx: Contexto, formulario: OAuth2PasswordRequestForm,
             "expira_en": ctx.emisor_tokens.minutos * 60}
 
 
+def _renovar_sesion(ctx: Contexto, usuario: Usuario) -> dict:
+    clave = clave_renovacion(usuario.correo)
+    espera = ctx.limite_intentos.segundos_de_bloqueo([clave])
+    if espera:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail=f"Demasiadas renovaciones. Intenta de nuevo en {espera} segundos.",
+            headers={"Retry-After": str(espera)})
+    ctx.limite_intentos.registrar_fallo([clave])  # cada renovación cuenta
+    return {"access_token": ctx.emisor_tokens.emitir(usuario), "token_type": "bearer",  # nosec B105
+            "expira_en": ctx.emisor_tokens.minutos * 60}
+
+
 def _diagnostico_de_ip(ctx: Contexto, peticion: Request) -> dict:
     encabezados = {n: peticion.headers.get(n) for n in ENCABEZADOS_DE_PROXY
                    if peticion.headers.get(n)}
@@ -232,6 +246,13 @@ def _rutas_de_sesion(rutas: APIRouter, ctx: Contexto) -> None:
     @rutas.get("/auth/yo")
     def mi_cuenta(usuario: Usuario = usuario_actual):
         return {"correo": usuario.correo, "nombre": usuario.nombre, "rol": usuario.rol.value}
+
+    @rutas.post("/auth/renovar")
+    def renovar_sesion(usuario: Usuario = usuario_actual):
+        """#557: «Seguir conectado». La dependencia de sesión ya exige un token vigente (nunca
+        renueva uno vencido) y la cuenta activa; el token nuevo dura lo mismo que el de entrar.
+        La bitácora la registra el middleware (POST /auth/renovar con la cuenta)."""
+        return _renovar_sesion(ctx, usuario)
 
     @rutas.post("/auth/contrasena")
     def cambiar_mi_contrasena(datos: CambioContrasena, usuario: Usuario = usuario_actual):

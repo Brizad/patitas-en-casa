@@ -108,3 +108,8 @@
   .personal--vet .lateral-n { position: absolute; top: 2px; right: 6px; margin: 0; }
   .ds .personal--vet .lateral-cuenta button { min-height: 44px; padding: 0 10px; font-size: 12px; }
 }
+/* #557: una carga que falló: aviso con «Reintentar» en vez de ceros o «—». */
+.vet-kpis--error { display: block; }
+.vet-error-carga { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; background: #FFF1C9; border: 2px dashed var(--osc); border-radius: 16px; color: var(--osc); }
+.vet-error-carga p { margin: 0; font-weight: 800; }

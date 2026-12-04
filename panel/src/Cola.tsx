@@ -25,8 +25,10 @@ export default function Cola({ token, cuenta, alContar }: {
 }) {
   const esVet = cuenta.rol === "veterinario";
   const [reportes, setReportes] = useState<ReporteEnCola[]>([]);
-  const [semana, setSemana] = useState<Semana | null>(null);
-  const [eventos, setEventos] = useState<Evento[] | null>(null);
+  // #557: "error" = la última carga falló (se muestra «Reintentar», no «—»).
+  const [semana, setSemana] = useState<Semana | null | "error">(null);
+  const [eventos, setEventos] = useState<Evento[] | null | "error">(null);
+  const [falloCola, setFalloCola] = useState(false);
   const [elegido, setElegido] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
@@ -38,15 +40,17 @@ export default function Cola({ token, cuenta, alContar }: {
 
   const recargar = useCallback(async (silencioso = false) => {
     if (!silencioso) setCargando(true);
+    if (esVet) { // solo de lectura y solo del veterinario: si fallan, esas tarjetas piden «Reintentar»
+      miSemana(token).then(setSemana).catch(() => setSemana("error"));
+      actividadReciente(token).then(setEventos).catch(() => setEventos("error"));
+    }
     try {
       setReportes(await cola(token));
       setError("");
-      if (esVet) { // solo de lectura y solo del veterinario: si fallan, esas tarjetas muestran «—»
-        miSemana(token).then(setSemana).catch(() => setSemana(null));
-        actividadReciente(token).then(setEventos).catch(() => setEventos(null));
-      }
+      setFalloCola(false);
     } catch (e) {
       setError(textoError(e));
+      setFalloCola(true);
     } finally {
       setCargando(false);
     }
@@ -88,7 +92,8 @@ export default function Cola({ token, cuenta, alContar }: {
         <button className="vet-bt" onClick={() => void recargar()} disabled={cargando}>
           <Icono d={ICONO.actualizar} tam={16} grosor={2.2} /> Actualizar</button>
       </header>
-      <ResumenCola resumen={resumen} revisadosHoy={esVet ? semana?.revisados_hoy ?? null : null}
+      <ResumenCola resumen={resumen} error={falloCola || (esVet && semana === "error")} alReintentar={() => void recargar()}
+        revisadosHoy={esVet && semana && semana !== "error" ? semana.revisados_hoy : null}
         alRevisar={(p) => { setPestana(p); setBuscar(""); titulo.current?.focus(); }} />
       {error && <p className="ds-msg ds-msg--error" role="alert">{error}</p>}
       {aviso && (
@@ -149,8 +154,8 @@ export default function Cola({ token, cuenta, alContar }: {
           }} alTerminar={terminado} />
         {esVet && (
           <div className="vet-lado">
-            <TuSemana semana={semana} />
-            <Actividad eventos={eventos} />
+            <TuSemana semana={semana} alReintentar={() => void recargar()} />
+            <Actividad eventos={eventos} alReintentar={() => void recargar()} />
           </div>)}
       </div>
     </section>

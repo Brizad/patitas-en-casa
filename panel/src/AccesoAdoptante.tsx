@@ -25,8 +25,8 @@ export function vistaDesdeHash(hash: string): VistaAcceso | null {
 
 type AlEntrar = (token: string, cuenta: Cuenta) => void;
 
-export default function AccesoAdoptante({ vista, alCambiar, alEntrar }: {
-  vista: VistaAcceso; alCambiar: (v: VistaAcceso | "personal") => void; alEntrar: AlEntrar;
+export default function AccesoAdoptante({ vista, alCambiar, alEntrar, aviso = "" }: {
+  vista: VistaAcceso; alCambiar: (v: VistaAcceso | "personal") => void; alEntrar: AlEntrar; aviso?: string;
 }) {
   // #488: la entrada, «Entrar» y «Crear» comparten el fondo de hojas y gatitos. Va en el mismo lugar
   // del árbol en las tres: React no lo vuelve a montar y la imagen no se recarga al cambiar de pantalla.
@@ -43,7 +43,7 @@ export default function AccesoAdoptante({ vista, alCambiar, alEntrar }: {
       <NavEntrada hacia="personal" />
       <main className="adop-contenido entrada-adop">
         {vista === "inicio" && <Opciones alCambiar={alCambiar} />}
-        {vista === "entrar" && <Entrar alCambiar={alCambiar} alEntrar={alEntrar} />}
+        {vista === "entrar" && <Entrar alCambiar={alCambiar} alEntrar={alEntrar} aviso={aviso} />}
         {vista === "crear" && <Crear alCambiar={alCambiar} alEntrar={alEntrar} />}
         {vista === "animales" && <SinCuenta alCambiar={alCambiar} />}
       </main>
@@ -75,8 +75,8 @@ function Opciones({ alCambiar }: { alCambiar: (v: VistaAcceso) => void }) {
   );
 }
 
-function Entrar({ alCambiar, alEntrar }: {
-  alCambiar: (v: VistaAcceso | "personal") => void; alEntrar: AlEntrar;
+function Entrar({ alCambiar, alEntrar, aviso }: {
+  alCambiar: (v: VistaAcceso | "personal") => void; alEntrar: AlEntrar; aviso: string;
 }) {
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
@@ -102,6 +102,7 @@ function Entrar({ alCambiar, alEntrar }: {
     <form className="acceso-caja acceso-form" onSubmit={entrar}>
       <h1 className="h acceso-titulo" tabIndex={-1} data-titulo>Entrar como adoptante</h1>
       <p className="adop-sub">Qué bueno verte otra vez.</p>
+      {aviso && !error && <p className="adop-mensaje" role="status">{aviso}</p>}
       <label className="acceso-campo">Correo<input type="email" required autoComplete="username" value={correo}
         onChange={(e) => setCorreo(e.target.value)} /></label>
       <label className="acceso-campo">Contraseña<input type="password" required autoComplete="current-password"

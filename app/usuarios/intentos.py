@@ -17,6 +17,7 @@ from app.config import (
     INTENTOS_MAXIMOS,
     INTENTOS_MAXIMOS_POR_IP,
     REGISTROS_MAXIMOS_POR_IP,
+    RENOVACIONES_POR_CUENTA,
     REPORTES_MAXIMOS_POR_IP,
     REPORTES_POR_HORA,
     VENTANA_INTENTOS_MINUTOS,
@@ -67,6 +68,11 @@ def clave_ip(ip: str) -> str:
     return f"ip:{ip}"
 
 
+def clave_renovacion(correo: str) -> str:
+    """#557: cada renovación de la sesión cuenta, por cuenta."""
+    return f"renovar:{correo}"
+
+
 def clave_registro(ip: str) -> str:
     """DT-09 (#149): cada registro público cuenta, salga bien o no."""
     return f"registro:{ip}"
@@ -93,6 +99,7 @@ class LimiteIntentos:
                          if maximos is None else dict(maximos))
         self._maximos.setdefault("reporte_hora", REPORTES_POR_HORA)  # #532
         self._maximos.setdefault("demo_rol", CAMBIOS_DEMO_POR_IP)  # #545
+        self._maximos.setdefault("renovar", RENOVACIONES_POR_CUENTA)  # #557
         # #532: cada tipo de clave puede tener su propia ventana; las demás usan «ventana».
         self._ventanas = {"reporte_hora": timedelta(minutes=VENTANA_REPORTES_POR_HORA_MINUTOS)}
         if maximo < 1 or any(m < 1 for m in self._maximos.values()):

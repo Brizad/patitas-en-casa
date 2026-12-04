@@ -1,5 +1,6 @@
 // Panel del veterinario (#522): tarjetas de resumen, «Tu semana» y «Actividad reciente». Solo dibujan
-// datos reales; si un dato no llegó, «—», y las etiquetas de la derecha solo salen si aplican.
+// datos reales; si una carga falla, un aviso con «Reintentar» en vez de 0 o «—» (#557), y las
+// etiquetas de la derecha solo salen si aplican.
 import { NOMBRE_PRIORIDAD, haceCuanto } from "./mensajes";
 import { Icono } from "./Ilustraciones";
 import { fechaExacta } from "./bandejas";
@@ -42,10 +43,22 @@ function Tarjeta({ icono, color, valor, nombre, chip = null, alRevisar }: {
   );
 }
 
+/** #557: lo que se ve mientras una carga falla (nunca ceros que parezcan datos reales). */
+function ErrorCarga({ que, alReintentar }: { que: string; alReintentar: () => void }) {
+  return (
+    <div className="vet-error-carga" role="alert">
+      <p>No se pudo cargar {que}.</p>
+      <button type="button" className="vet-bt" onClick={alReintentar}>Reintentar</button>
+    </div>
+  );
+}
+
 /** Las 4 tarjetas de arriba. Críticos y Atrasados abren su pestaña de la cola con «Revisar →». */
-export function ResumenCola({ resumen, revisadosHoy, alRevisar }: {
+export function ResumenCola({ resumen, revisadosHoy, alRevisar, error = false, alReintentar = () => {} }: {
   resumen: Resumen; revisadosHoy: number | null; alRevisar: (pestana: "revisar" | "atrasados") => void;
+  error?: boolean; alReintentar?: () => void;
 }) {
+  if (error) return <div className="vet-kpis vet-kpis--error"><ErrorCarga que="el resumen del turno" alReintentar={alReintentar} /></div>;
   return (
     <div className="vet-kpis">
       <Tarjeta icono={ICONO.lista} color="lila" valor={resumen.porRevisar} nombre="Por revisar"
@@ -61,11 +74,12 @@ export function ResumenCola({ resumen, revisadosHoy, alRevisar }: {
 }
 
 /** Lo que ESTE veterinario revisó cada día (lunes a domingo); hoy en lila fuerte. */
-export function TuSemana({ semana }: { semana: Semana | null }) {
+export function TuSemana({ semana, alReintentar = () => {} }: { semana: Semana | null | "error"; alReintentar?: () => void }) {
   return (
     <section className="vet-card" aria-labelledby="vet-semana">
       <h3 id="vet-semana">Tu semana</h3>
-      {!semana ? <p className="ds-suave">—</p> : semanaVacia(semana) ? (
+      {semana === "error" ? <ErrorCarga que="tu semana" alReintentar={alReintentar} />
+        : !semana ? <p className="ds-suave">Cargando…</p> : semanaVacia(semana) ? (
         <p className="vet-semana-vacia">Aún no revisas casos esta semana.<small>Lo que confirmes, ajustes o
           descartes aparecerá aquí, día por día.</small></p>) : <>
         <ul className="vet-semana" aria-label="Revisados por día">
@@ -83,11 +97,12 @@ export function TuSemana({ semana }: { semana: Semana | null }) {
 }
 
 /** Los últimos eventos reales (código, zona o el nombre de pila del rescatista). */
-export function Actividad({ eventos }: { eventos: Evento[] | null }) {
+export function Actividad({ eventos, alReintentar = () => {} }: { eventos: Evento[] | null | "error"; alReintentar?: () => void }) {
   return (
     <section className="vet-card" aria-labelledby="vet-actividad">
       <h3 id="vet-actividad">Actividad reciente</h3>
-      {!eventos ? <p className="ds-suave">—</p> : eventos.length === 0
+      {eventos === "error" ? <ErrorCarga que="la actividad reciente" alReintentar={alReintentar} />
+        : !eventos ? <p className="ds-suave">Cargando…</p> : eventos.length === 0
         ? <p className="ds-suave">Aún no hay actividad.</p> : (
           <ul className="vet-eventos">
             {eventos.map((e) => {
