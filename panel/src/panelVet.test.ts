@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ReporteEnCola } from "./api";
 import {
-  Semana, barrasCalidad, barrasSemana, esperaCorta, etiquetaDeteccion, fechaDeHoy, filtrarCola, momentoCorto, nombreCorto, resumenCola, textoMinutos,
+  Semana, barrasCalidad, estadoTarjeta, semanaVacia, barrasSemana, esperaCorta, etiquetaDeteccion, fechaDeHoy, filtrarCola, momentoCorto, nombreCorto, resumenCola, textoMinutos,
   tituloEvento,
 } from "./panelVet";
 
@@ -86,5 +86,21 @@ describe("#532: lo que vio el detector del teléfono", () => {
     expect(barrasCalidad({ animal: "perro", confianza: 0.9, cajas: [], video: null })).toEqual([]);
     expect(barrasCalidad({ animal: "perro", confianza: 0.9, cajas: [],
       video: { visible: 0.83, luz: 0.8, nitidez: 1, duracion: 0.4 } }).map((b) => b.valor)).toEqual([83, 80, 100, 40]);
+  });
+});
+
+describe("panel del veterinario más claro (#546)", () => {
+  it("se resalta solo la tarjeta con algo que atender; las que están en 0 se ven suaves", () => {
+    expect(estadoTarjeta(9, true)).toBe("alerta"); // atrasados o críticos
+    expect(estadoTarjeta(0, true)).toBe("calma");
+    expect(estadoTarjeta(4, false)).toBe("normal"); // por revisar: no es una alarma
+    expect(estadoTarjeta(0, false)).toBe("calma");
+    expect(estadoTarjeta(null, false)).toBe("normal"); // sin dato, «—», sin juzgar
+  });
+
+  it("una semana sin revisiones muestra el mensaje amable, no barras en cero", () => {
+    const semana: Semana = { dias: [], hoy: "2026-12-03", total: 0, revisados_hoy: 0, tiempo_medio_minutos: null };
+    expect(semanaVacia(semana)).toBe(true);
+    expect(semanaVacia({ ...semana, total: 2 })).toBe(false);
   });
 });

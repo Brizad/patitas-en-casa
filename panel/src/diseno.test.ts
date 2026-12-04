@@ -145,7 +145,8 @@ describe("cargas y estados vacíos (#400)", () => {
     }
   });
   it("los vacíos principales dicen qué falta y qué hacer", () => {
-    for (const vacio of ["No hay reportes por confirmar.", "Aún no has confirmado ni descartado",
+    for (const vacio of ["Nada nuevo por revisar", // #546, como el prototipo v2
+      "Aún no has confirmado ni descartado",
       "Aún no has aceptado rescates.", "No hay ofertas ahora.", "Aún no has hecho solicitudes.",
       "No hay adopciones aprobadas.", "No hay seguimientos programados."]) {
       expect(fuentes, vacio).toContain(`<strong>${vacio}`);

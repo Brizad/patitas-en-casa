@@ -39,8 +39,9 @@ async function entrar(page, usuario) {
 // Pantalla de inicio de cada rol y lo que en ella cambia entre corridas.
 const ROLES = [
   // #496: la espera («hace N min») y el mapa (teselas de la red) cambian entre corridas. #522: también
-  // la fecha de hoy, «hace N min» de cada caso y las barras de la semana (dependen del día).
-  ["veterinaria", "veterinario-cola", ["code", ".espera", ".vet-fecha", ".caso-t small", ".vet-semana", ".vet-tot"]],
+  // la fecha de hoy, «hace N min» de cada caso y las barras de la semana (dependen del día). #546: la hora
+  // relativa de la actividad.
+  ["veterinaria", "veterinario-cola", ["code", ".espera", ".vet-fecha", ".caso-t small", ".vet-semana", ".vet-tot", ".vet-hora"]],
   ["coordinador", "coordinador-refugio", []],
   ["rescatista", "rescatista-ofertas", ["code", ".oferta-datos", ".mapa-casos"]],
   ["adoptante", "adoptante-catalogo", []],

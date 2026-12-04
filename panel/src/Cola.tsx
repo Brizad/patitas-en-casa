@@ -88,7 +88,8 @@ export default function Cola({ token, cuenta, alContar }: {
         <button className="vet-bt" onClick={() => void recargar()} disabled={cargando}>
           <Icono d={ICONO.actualizar} tam={16} grosor={2.2} /> Actualizar</button>
       </header>
-      <ResumenCola resumen={resumen} revisadosHoy={esVet ? semana?.revisados_hoy ?? null : null} />
+      <ResumenCola resumen={resumen} revisadosHoy={esVet ? semana?.revisados_hoy ?? null : null}
+        alRevisar={(p) => { setPestana(p); setBuscar(""); titulo.current?.focus(); }} />
       {error && <p className="ds-msg ds-msg--error" role="alert">{error}</p>}
       {aviso && (
         <div className="ds-msg ds-msg--ok" role="status">
@@ -114,8 +115,15 @@ export default function Cola({ token, cuenta, alContar }: {
               {!cargando && !error && visibles.length === 0 && (buscar.trim()
                 ? <p className="ds-vacio"><strong>Nada coincide con «{buscar.trim()}».</strong></p>
                 : pestana === "revisar" ? (
-                  <p className="ds-vacio"><img src="/diseno/ilustraciones/sin-reportes.svg" alt="" width="160" height="120" /><strong>No hay reportes por confirmar.</strong>
-                    Cuando un ciudadano envíe uno, aparecerá aquí ordenado por prioridad.</p>)
+                  <div className="ds-vacio vet-vacio"><img src="/diseno/ilustraciones/sin-reportes.svg" alt="" width="160" height="120" />
+                    <strong>Nada nuevo por revisar</strong>
+                    <span>Cuando llegue un reporte aparecerá aquí, ordenado por urgencia.</span>
+                    {atrasados.length > 0 && ( /* #546: la cola guía a lo que sí espera */
+                      <p className="vet-pista"><Icono d={ICONO.reloj} tam={22} grosor={2.2} />
+                        <span><b>Tienes {atrasados.length} {atrasados.length === 1 ? "caso atrasado" : "casos atrasados"}</b>
+                          <small>Llevan más de 72 horas sin avanzar.</small></span>
+                        <button type="button" onClick={() => setPestana("atrasados")}>Ver</button></p>)}
+                  </div>)
                   : <p className="ds-vacio"><strong>No hay casos atrasados.</strong></p>)}
               <ul className="vet-casos">
                 {visibles.map((r) => (

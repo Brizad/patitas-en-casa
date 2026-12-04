@@ -27,6 +27,24 @@
   border-radius: 22px; box-shadow: 4px 4px 0 var(--osc); }
 .vet-kpi b { display: block; font: 700 30px/1 var(--pc-serif); }
 .vet-kpi > span:nth-child(2) > span { font-size: 13px; font-weight: 800; color: var(--gris); }
+/* #546: solo resalta lo que necesita atención; en 0, borde y número tenues (contraste ≥ 3:1, texto grande). */
+.vet-kpi { transition: transform .15s; }
+.vet-kpi--calma { border-color: var(--linea); box-shadow: 0 3px 0 var(--linea); }
+.vet-kpi--calma b { color: #847B99; }
+.vet-kpi--calma .vet-ic { border-color: var(--linea); opacity: .7; }
+.vet-kpi--alerta { background: var(--amarc); box-shadow: 6px 6px 0 var(--osc); transform: translateY(-2px); }
+.vet-kpi--alerta > span:nth-child(2) > span { color: var(--osc); }
+.ds .vet .vet-revisar { margin-left: auto; min-height: 36px; padding: 0 12px; gap: 6px; background: var(--amar); color: var(--osc);
+  border: 2px solid var(--osc); border-radius: 12px; box-shadow: 0 3px 0 var(--osc); font-size: 13px; font-weight: 800; white-space: nowrap; }
+.ds .vet .vet-revisar:hover:not(:disabled) { background: #FFE070; }
+@media (prefers-reduced-motion: reduce) { .vet-kpi--alerta { transform: none; } }
+/* #546: cola vacía con atrasados: la pista amarilla lleva a la pestaña Atrasados. */
+.vet-vacio span { display: block; }
+.vet-pista { display: flex; align-items: center; gap: 10px; margin: 14px 0 0; padding: 12px; background: var(--amarc);
+  border: 2px solid var(--osc); border-radius: 16px; color: var(--osc); text-align: left; }
+.vet-pista b { display: block; font-size: 14px; } .vet-pista small { color: var(--gris); font-size: 12.5px; font-weight: 700; }
+.ds .vet .vet-pista button { margin-left: auto; min-height: 40px; padding: 0 14px; background: var(--amar); color: var(--osc);
+  border: 2px solid var(--osc); border-radius: 12px; box-shadow: 0 3px 0 var(--osc); font-weight: 800; }
 .vet-ic { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border: 2.5px solid var(--osc); border-radius: 16px; }
 .vet-ic--chico { width: 36px; height: 36px; border-width: 2px; border-radius: 12px; }
 .vet-ic--lila, .vet-chip--lila { background: var(--lilac); } .vet-ic--rosa, .vet-chip--rosa { background: var(--rosac); }

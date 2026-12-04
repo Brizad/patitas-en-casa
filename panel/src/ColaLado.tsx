@@ -1,8 +1,11 @@
 // Panel del veterinario (#522): tarjetas de resumen, «Tu semana» y «Actividad reciente». Solo dibujan
 // datos reales; si un dato no llegó, «—», y las etiquetas de la derecha solo salen si aplican.
-import { NOMBRE_PRIORIDAD } from "./mensajes";
+import { NOMBRE_PRIORIDAD, haceCuanto } from "./mensajes";
 import { Icono } from "./Ilustraciones";
-import { EVENTO, Evento, Resumen, Semana, barrasSemana, textoMinutos, tituloEvento } from "./panelVet";
+import { fechaExacta } from "./bandejas";
+import {
+  EVENTO, Evento, Resumen, Semana, barrasSemana, estadoTarjeta, semanaVacia, textoMinutos, tituloEvento,
+} from "./panelVet";
 
 /** Trazos de 24×24 (como los del prototipo). */
 export const ICONO = {
@@ -22,28 +25,35 @@ const ICONO_EVENTO: Record<Evento["tipo"], string> = {
   informe: ICONO.camara,
 };
 
-function Tarjeta({ icono, color, valor, nombre, chip }: {
-  icono: string; color: string; valor: number | null; nombre: string; chip: string | null;
+function Tarjeta({ icono, color, valor, nombre, chip = null, alRevisar }: {
+  icono: string; color: string; valor: number | null; nombre: string; chip?: string | null; alRevisar?: () => void;
 }) {
+  // #546: solo resalta lo que necesita atención (con «Revisar →»); lo que está en 0 se ve tenue.
+  const estado = estadoTarjeta(valor, alRevisar !== undefined);
   return (
-    <div className="vet-kpi">
+    <div className={`vet-kpi vet-kpi--${estado}`}>
       <span className={`vet-ic vet-ic--${color}`}><Icono d={icono} tam={22} grosor={2.2} /></span>
       <span><b>{valor ?? "—"}</b><span>{nombre}</span></span>
-      {chip && <span className={`vet-chip vet-chip--${color}`}>{chip}</span>}
+      {estado === "alerta" ? (
+        <button type="button" className="vet-revisar" onClick={alRevisar} aria-label={`Revisar: ${nombre}`}>
+          Revisar <span aria-hidden="true">→</span></button>)
+        : chip && <span className={`vet-chip vet-chip--${color}`}>{chip}</span>}
     </div>
   );
 }
 
-/** Las 4 tarjetas de arriba. La etiqueta solo aparece si aplica (nada que celebrar en cero). */
-export function ResumenCola({ resumen, revisadosHoy }: { resumen: Resumen; revisadosHoy: number | null }) {
+/** Las 4 tarjetas de arriba. Críticos y Atrasados abren su pestaña de la cola con «Revisar →». */
+export function ResumenCola({ resumen, revisadosHoy, alRevisar }: {
+  resumen: Resumen; revisadosHoy: number | null; alRevisar: (pestana: "revisar" | "atrasados") => void;
+}) {
   return (
     <div className="vet-kpis">
       <Tarjeta icono={ICONO.lista} color="lila" valor={resumen.porRevisar} nombre="Por revisar"
         chip={resumen.nuevosHoy > 0 ? `+${resumen.nuevosHoy} hoy` : null} />
       <Tarjeta icono={ICONO.alerta} color="rosa" valor={resumen.criticos} nombre="Críticos"
-        chip={resumen.criticos > 0 ? "Atender ya" : null} />
+        alRevisar={() => alRevisar("revisar")} />
       <Tarjeta icono={ICONO.reloj} color="amarillo" valor={resumen.atrasados} nombre="Atrasados (+72 h)"
-        chip={resumen.atrasados > 0 ? "Revisar" : null} />
+        alRevisar={() => alRevisar("atrasados")} />
       <Tarjeta icono={ICONO.visto} color="menta" valor={revisadosHoy} nombre="Revisados hoy"
         chip={revisadosHoy ? "¡Bien!" : null} />
     </div>
@@ -55,15 +65,18 @@ export function TuSemana({ semana }: { semana: Semana | null }) {
   return (
     <section className="vet-card" aria-labelledby="vet-semana">
       <h3 id="vet-semana">Tu semana</h3>
-      {!semana ? <p className="ds-suave">—</p> : <>
+      {!semana ? <p className="ds-suave">—</p> : semanaVacia(semana) ? (
+        <p className="vet-semana-vacia">Aún no revisas casos esta semana.<small>Lo que confirmes, ajustes o
+          descartes aparecerá aquí, día por día.</small></p>) : <>
         <ul className="vet-semana" aria-label="Revisados por día">
           {barrasSemana(semana).map((b) => (
             <li key={b.fecha} className={b.hoy ? "hoy" : ""} aria-label={`${b.dia}: ${b.futuro ? "aún no" : b.valor}`}>
               <span className="v">{b.futuro ? "" : b.valor}</span>
-              <i style={{ height: `${b.futuro ? 6 : b.alto}%` }} /><small>{b.dia}</small></li>))}
+              <i className={b.futuro ? "futuro" : undefined} style={{ height: `${b.futuro ? 6 : b.alto}%` }} />
+              <small>{b.dia}</small></li>))}
         </ul>
-        <p className="vet-tot"><span>Revisados: <b>{semana.total}</b></span>
-          <span>Tiempo medio: <b>{textoMinutos(semana.tiempo_medio_minutos)}</b></span></p>
+        <div className="vet-tot"><p><b>{semana.total}</b><small>Revisados</small></p>
+          <p><b>{textoMinutos(semana.tiempo_medio_minutos)}</b><small>Tiempo medio</small></p></div>
       </>}
     </section>
   );
@@ -85,7 +98,7 @@ export function Actividad({ eventos }: { eventos: Evento[] | null }) {
                 <li key={`${e.tipo}-${e.codigo}-${e.fecha}`} className="vet-ev">
                   <span className={`vet-ic vet-ic--chico vet-ic--${v.color}`}><Icono d={ICONO_EVENTO[e.tipo]} tam={18} grosor={2.2} /></span>
                   <span className="t"><b>{tituloEvento(e)}</b><small><code>{e.codigo}</code>{detalle ? ` · ${detalle}` : ""}</small></span>
-                  <span className={`vet-est vet-chip--${v.color}`}>{v.estado}</span>
+                  <time className="vet-hora" dateTime={e.fecha} title={fechaExacta(e.fecha)}>{haceCuanto(e.fecha)}</time>
                 </li>);
             })}
           </ul>)}
