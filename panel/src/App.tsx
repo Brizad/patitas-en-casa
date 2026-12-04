@@ -19,6 +19,7 @@ import Piloto from "./Piloto";
 import Rescatista from "./Rescatista";
 import Despertando from "./Despertando";
 import "./entradas.css";
+import InstalarPanel from "./InstalarPanel";
 import NavEntrada from "./NavEntrada";
 import gatoAvion from "./img/personal/gato-avion.jpg";
 import gatoAvionW from "./img/personal/gato-avion.webp";
@@ -197,6 +198,7 @@ function EntrarPersonal({ alEntrar, alAdoptar }: {
             <p className="ep-seg"><Icono d={ICONO_ESCUDO} tam={16} grosor={2.2} />
               Solo para personal autorizado del refugio.</p>
           </form>
+          <InstalarPanel />
         </section>
         <figure className="ep-arte">
           <picture><source srcSet={gatoAvionW} type="image/webp" />

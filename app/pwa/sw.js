@@ -21,9 +21,12 @@ self.addEventListener('install', (evento) => {
   self.skipWaiting();  // la versión nueva no espera a que se cierren las pestañas
 });
 
+// #555: solo borra sus propias cachés viejas («patitas-pwa-…»): la del panel del personal
+// («patitas-panel-…») vive en el mismo sitio y no es suya.
 self.addEventListener('activate', (evento) => {
-  evento.waitUntil(caches.keys().then((nombres) => Promise.all(
-    nombres.filter((nombre) => nombre !== VERSION).map((nombre) => caches.delete(nombre)))));
+  evento.waitUntil(caches.keys().then((nombres) => Promise.all(nombres
+    .filter((nombre) => nombre.startsWith('patitas-pwa-') && nombre !== VERSION)
+    .map((nombre) => caches.delete(nombre)))));
   self.clients.claim();
 });
 

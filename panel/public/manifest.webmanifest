@@ -1,0 +1,15 @@
+{
+  "id": "/panel/",
+  "name": "Patitas Personal",
+  "short_name": "Patitas Personal",
+  "description": "Panel del personal del refugio Patitas en Casa: cola del veterinario, rescates, refugio y adopciones.",
+  "lang": "es",
+  "start_url": "/panel/",
+  "scope": "/panel/",
+  "display": "standalone",
+  "background_color": "#FFF8EE",
+  "theme_color": "#2B2340",
+  "icons": [
+    {"src": "icono-personal.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
