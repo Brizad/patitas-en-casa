@@ -91,6 +91,17 @@ export function textoMinutos(minutos: number | null): string {
   return minutos % 60 ? `${horas} h ${minutos % 60} min` : `${horas} h`;
 }
 
+/** #546: cómo se ve una tarjeta de arriba. «alerta» (amarilla, con «Revisar →») solo si hay algo que
+ *  atender; en 0, «calma» (tenue); sin dato, normal. */
+export function estadoTarjeta(valor: number | null, atender: boolean): "alerta" | "calma" | "normal" {
+  if (valor === null) return "normal";
+  if (valor === 0) return "calma";
+  return atender ? "alerta" : "normal";
+}
+
+/** #546: sin revisiones esta semana, «Aún no revisas casos esta semana» en vez de barras en cero. */
+export const semanaVacia = (s: Semana) => s.total === 0;
+
 const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 /** Barras de lunes a domingo: alto proporcional al día con más (mínimo 6 %), los días que aún
@@ -106,7 +117,7 @@ export function barrasSemana(s: Semana) {
 /** Cómo se ve cada evento de «Actividad reciente». */
 export const EVENTO: Record<TipoEvento, { titulo: string; estado: string; color: string }> = {
   nuevo: { titulo: "Nuevo reporte", estado: "Nuevo", color: "lila" },
-  triaje: { titulo: "Triaje hecho", estado: "Revisado", color: "lila" },
+  triaje: { titulo: "Triaje hecho", estado: "Revisado", color: "menta" }, // #546: cada tipo, su color
   en_camino: { titulo: "Rescatista en camino", estado: "En ruta", color: "rosa" },
   en_sitio: { titulo: "Rescatista en el sitio", estado: "En el sitio", color: "amarillo" },
   atendido: { titulo: "Rescate atendido", estado: "Listo", color: "menta" },
