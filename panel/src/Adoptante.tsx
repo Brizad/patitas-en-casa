@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { ReactNode, useCallback, useEffect, useReducer, useRef, useState } from "react";
 import "./adoptante.css";
 import {
   AnimalPublicado, Coleccion, MiSolicitud, Perfil, Recomendado, cancelarSolicitud, catalogo, coleccion,
@@ -33,8 +33,8 @@ interface Datos {
 
 /** Adoptante (#420): «Elige a tu compañero». Perfil por encuesta (RF-08), recomendaciones con el
  *  puntaje del servidor (RF-09), solicitud (RF-27) y compromiso en PDF (RF-29). */
-export default function Adoptante({ token, nombre, alSalir }: {
-  token: string; nombre: string; alSalir: () => void;
+export default function Adoptante({ token, nombre, alSalir, extra }: {
+  token: string; nombre: string; alSalir: () => void; extra?: ReactNode; // #545: «Cambiar de rol» en demo
 }) {
   const [s, despachar] = useReducer(flujo, INICIAL);
   const [datos, setDatos] = useState<Datos>({ perfil: null, catalogo: [], recomendados: null,
@@ -210,6 +210,7 @@ export default function Adoptante({ token, nombre, alSalir }: {
             <Icono d={prefs.movimiento ? "M3 9c2-3 4-3 6 0s4 3 6 0 4-3 6 0M3 15c2-3 4-3 6 0s4 3 6 0 4-3 6 0"
               : "M3 9h18M3 15h18"} tam={18} grosor={2.2} />
           </button>
+          {extra}
           <button className="adop-control adop-salir" onClick={alSalir} title={`Salir (${nombre})`}>
             <Icono d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" tam={18} grosor={2.2} />
             <span className="adop-salir-texto">Salir</span>

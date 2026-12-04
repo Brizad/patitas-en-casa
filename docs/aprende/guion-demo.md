@@ -15,7 +15,9 @@ adopción, y por qué se puede confiar en el sistema. Al final está el recorrid
 4. Ten escrito el texto del reporte para pegarlo:
    «Perro atropellado frente al parque Santander, no se levanta y sangra mucho».
 5. Todas las cuentas usan la contraseña de `PATITAS_DEMO_CONTRASENA`. Para cambiar de cuenta,
-   **Salir**.
+   entra una sola vez y usa el botón amarillo **Cambiar de rol** (abajo a la izquierda; el
+   adoptante lo tiene arriba): salta a la cuenta de demo de ese rol sin contraseña (#545). Solo
+   aparece con `PATITAS_DEMO_ACTIVA=true` y una cuenta `@demo.patitas.co`.
 
 ## Escenas
 
