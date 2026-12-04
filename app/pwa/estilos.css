@@ -22,6 +22,10 @@ svg { flex: none; }
 .mancha-2 { width: 230px; height: 210px; left: -90px; top: 300px; background: var(--p-celeste); border-radius: 45% 55% 40% 60% / 55% 45% 55% 45%; }
 .mancha-3 { width: 260px; height: 220px; right: -60px; bottom: -90px; background: var(--p-menta); border-radius: 50% 50% 45% 55% / 60% 40% 60% 40%; }
 .barra, main { position: relative; z-index: 1; }
+/* #553: en el celular las pestañas cuelgan de la barra (position: absolute) por encima de main, que va
+   después en el DOM: con el mismo z-index, main las tapaba y no respondían al toque. La barra va encima
+   (por debajo de .saltar, 30); el mapa y las sugerencias viven dentro de main y no cambian. */
+.barra { z-index: 2; }
 
 /* ---------- barra y pestañas ---------- */
 .barra { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 58px; padding: 0 16px; }
