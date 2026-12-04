@@ -1,0 +1,26 @@
+name: Cuentas de demostración de más
+
+# #551: cuenta (sin mostrar correos ni nombres) las cuentas @demo.patitas.co de la base de
+# producción que no son las fijas de app/demo.py. Solo lee; no suspende ni borra nada.
+# Se corre a mano: Actions → «Cuentas de demostración de más» → Run workflow.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Contar cuentas de más
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: python -m scripts.operacion.cuentas_demo_extra

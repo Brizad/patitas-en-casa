@@ -58,7 +58,7 @@ from app.adopciones.servicio import (
     SolicitudRepetida,
     SolicitudYaDecidida,
 )
-from app.api.comun import Contexto, fecha_utc
+from app.api.comun import Contexto, fecha_utc, rechazar_dominio_demo
 from app.api.comun import cambiar as _cambio
 from app.api.seguridad import exigir_rol
 from app.documentos.pdf import generar_pdf
@@ -211,6 +211,7 @@ def _registrar_adoptante(ctx: Contexto, datos: RegistroAdoptante, peticion: Requ
         raise HTTPException(status_code=422, detail=(
             "Para crear la cuenta debes autorizar el tratamiento de tus datos "
             "(Ley 1581 de 2012)."))
+    rechazar_dominio_demo(datos.correo)
     try:
         ctx.usuarios.registrar(datos.correo, datos.nombre, Rol.ADOPTANTE, datos.contrasena)
     except CorreoDuplicado:

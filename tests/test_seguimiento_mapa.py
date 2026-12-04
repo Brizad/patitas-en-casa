@@ -167,3 +167,11 @@ def test_la_simulacion_mueve_al_rescatista_y_se_detiene_en_el_sitio(c, monkeypat
     assert (pasos[4]["nombre"], pasos[4]["estado"]) == ("Atendido", "actual")
     assert c.get("/rescates/mio", headers=demo).json()["estado"] == "en_sitio"
     assert c.app.state.demo_servicios[2]._rescates.ubicacion(codigo) is None
+
+
+def test_un_correo_del_dominio_de_demo_que_no_esta_en_cuentas_no_simula(c):
+    # #551: no basta con terminar en @demo.patitas.co; solo las cuentas fijas de app/demo.py.
+    ServicioUsuarios(c.app.state.usuarios).registrar(
+        "intruso@demo.patitas.co", "Intruso", Rol.RESCATISTA, CLAVE)
+    codigo, intruso = en_camino(c, "intruso@demo.patitas.co")
+    assert c.post(f"/rescates/{codigo}/simulacion", headers=intruso).status_code == 403

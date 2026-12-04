@@ -89,7 +89,7 @@ veterinarios y control de cupos del refugio.
   la distancia y los minutos aproximados; nunca correo ni teléfono.
 - **Ubicación del rescatista (#498)**: solo la última posición (`ubicaciones_rescate`), solo del
   rescatista asignado y en camino; se borra al salir de «en camino». «Simular recorrido» solo
-  para cuentas `@demo.patitas.co` (403 para las demás).
+  para las cuentas fijas de `app/demo.py` (`es_cuenta_demo`, correo exacto; 403 para las demás).
 - **Informe de rescate (#504)**: en «En el sitio» el rescatista asignado envía el informe (1 a 3
   fotos ≤1 MB, salvo «No estaba»); en una transacción pasa a «Atendido». Las fotos
   (`fotos_evidencia`) solo se sirven con sesión a veterinario, coordinador o el rescatista del
@@ -130,8 +130,10 @@ en `crear_app()`, y obtienen el token con `POST /auth/token` (ver `sesion()` en
 - `GET /indicadores/publicos` (#426) es público: solo tres totales anónimos (reportes,
   rescatados y adoptados) para la portada, recalculados como mucho cada 10 minutos.
 - #545: `GET /demo/roles` y `POST /demo/cambiar-rol` solo existen con `PATITAS_DEMO_ACTIVA=true`
-  y solo responden a sesiones `@demo.patitas.co` (404 a las reales); entregan la sesión normal de
-  la cuenta de demo de ese rol (`app/usuarios/cambio_de_rol.py`).
+  y solo responden a las cuentas fijas de `CUENTAS` en `app/demo.py` (correo exacto, #551; 404 a
+  las demás); entregan la sesión normal de la cuenta de demo de ese rol
+  (`app/usuarios/cambio_de_rol.py`). Solo `app/demo.py` crea cuentas del dominio
+  `demo.patitas.co`: `POST /adoptantes` y `POST /admin/usuarios` responden 422.
 - `POST /refugio/ingresos` es solo del coordinador (`dependencies=[coordinacion]`, 403 para el
   veterinario; pantalla P-06 del prototipo). `GET /cola` y `GET /refugio/ocupacion` usan `personal`.
 - #508: `PUT /refugio/animales/{id}/perfil-adopcion` (coordinador o veterinario) y `PUT /refugio/animales/{id}/salud-adopcion` (solo veterinario, 403 para el coordinador).
