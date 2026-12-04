@@ -14,6 +14,9 @@ Qué hace, por cada animal y en orden:
    refugio sin publicar: se publica a mano desde el panel (Adopciones → Publicar).
 2. Si no existe: registra el ingreso (respeta el cupo: sin cupo, la API responde 409 y el script
    se detiene y lista los que faltaron), lo publica con su ficha y sube su foto (máx. 300 KB).
+3. RN-09 (#558): si el animal aún no cumple los requisitos de salud (los completa el veterinario
+   en la ficha), queda en el refugio sin publicar, se lista en «esperan al veterinario» y el
+   script sigue con el siguiente. Se publica después desde el panel (Adopciones → Publicar).
 
 Solo usa la biblioteca estándar. No imprime credenciales ni tokens.
 """
@@ -175,7 +178,8 @@ def credenciales() -> tuple[str, str]:
 
 def publicar_todos(api: Api, fotos: Path | None, salida=print) -> dict[str, list[str]]:
     """Recorre ANIMALES en orden. Devuelve qué se publicó, qué se saltó y qué faltó."""
-    resultado: dict[str, list[str]] = {"publicados": [], "saltados": [], "faltaron": []}
+    resultado: dict[str, list[str]] = {"publicados": [], "saltados": [], "faltaron": [],
+                                       "esperan_veterinario": []}
     en_refugio = api.pedir("GET", "/refugio/animales")
     for i, animal in enumerate(ANIMALES):
         if any(a["nombre"].casefold() == animal.nombre.casefold() for a in en_refugio):
@@ -184,10 +188,6 @@ def publicar_todos(api: Api, fotos: Path | None, salida=print) -> dict[str, list
             continue
         try:
             api.json("POST", "/refugio/ingresos", animal.ingreso())
-            en_refugio = api.pedir("GET", "/refugio/animales")
-            presente = max((a for a in en_refugio if a["nombre"] == animal.nombre),
-                           key=lambda a: a["id"])
-            api.json("POST", f"/refugio/animales/{presente['id']}/publicacion", animal.publicacion())
         except ErrorApi as e:
             motivo = "sin cupo en el refugio" if e.estado == 409 and "cupo" in str(e).lower() \
                 else str(e)
@@ -195,6 +195,15 @@ def publicar_todos(api: Api, fotos: Path | None, salida=print) -> dict[str, list
             resultado["faltaron"] += [f"{n}: {motivo}" for n in faltan]
             salida(f"✗ {animal.nombre}: {motivo}. Se detiene; faltan: {', '.join(faltan)}")
             break
+        en_refugio = api.pedir("GET", "/refugio/animales")
+        presente = max((a for a in en_refugio if a["nombre"] == animal.nombre),
+                       key=lambda a: a["id"])
+        try:
+            api.json("POST", f"/refugio/animales/{presente['id']}/publicacion", animal.publicacion())
+        except ErrorApi as e:  # RN-09: en el refugio, sin publicar hasta que el veterinario complete
+            resultado["esperan_veterinario"].append(f"{animal.nombre}: {e}")
+            salida(f"… {animal.nombre}: en el refugio, sin publicar ({e})")
+            continue
         nota = ""
         if fotos is not None:
             archivo = fotos / animal.foto
@@ -220,7 +229,8 @@ def main(argv: list[str] | None = None) -> int:
     r = publicar_todos(api, None if args.sin_fotos else args.fotos)
     print(f"\nPublicados: {len(r['publicados'])} · saltados: {len(r['saltados'])} · "
           f"faltaron: {len(r['faltaron'])}")
-    for clave in ("saltados", "faltaron"):
+    print(f"Esperan al veterinario (RN-09): {len(r['esperan_veterinario'])}")
+    for clave in ("saltados", "faltaron", "esperan_veterinario"):
         for linea in r[clave]:
             print(f"  {clave}: {linea}")
     return 1 if r["faltaron"] else 0
