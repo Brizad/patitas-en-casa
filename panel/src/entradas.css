@@ -77,6 +77,16 @@
 .ep-arte figcaption { margin-top: -6px; font: 700 22px 'Fredoka Variable', 'Fredoka', system-ui, sans-serif; }
 .ep-arte figcaption small { display: block; margin-top: 4px; font: 600 15px 'Nunito Variable', 'Nunito', system-ui, sans-serif;
   color: #5a5170; }
+/* #555: «Instálala en tu celular», debajo del formulario (como «Instalar la app» de la PWA). */
+.ds .ep-instalar { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px 14px; background: #FFF8EE;
+  border: 2.5px solid #2B2340; border-radius: 18px; }
+.ep-instalar img { flex: none; }
+.ep-instalar div { flex: 1; min-width: 0; }
+.ds .ep-instalar h2 { margin: 0 0 2px; font: 700 15.5px 'Fredoka Variable', 'Fredoka', system-ui, sans-serif; color: #2B2340; }
+.ds .ep-instalar p { margin: 0; color: #5a5170; font-size: 13.5px; font-weight: 600; }
+.ds .entrada-personal .ep-instalar button { flex: none; min-height: 44px; padding: 0 16px; background: #FFD23F; color: #2B2340;
+  border: 2.5px solid #2B2340; border-radius: 999px; box-shadow: 3px 3px 0 #2B2340; font-weight: 800; cursor: pointer; }
+.ds .entrada-personal .ep-instalar button:focus-visible { outline: 3px solid #7A5AF8; outline-offset: 2px; }
 @media (max-width: 900px) {
   .ep-cuerpo { grid-template-columns: minmax(0, 1fr); gap: 6px; min-height: 0; padding: 0 16px 30px; }
   .ep-arte { order: -1; }

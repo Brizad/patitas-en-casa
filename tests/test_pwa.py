@@ -266,6 +266,12 @@ def test_si_el_servidor_tarda_la_pwa_dice_que_esta_despertando():
     assert "window.Patitas.avisarSiTarda" in reportar and "Tu reporte no se pierde" in reportar
 
 
+def test_el_service_worker_solo_borra_sus_propias_caches():
+    """#555: el panel del personal guarda su caché («patitas-panel-…») en el mismo sitio."""
+    sw = (CARPETA_PWA / "sw.js").read_text(encoding="utf-8")
+    assert "nombre.startsWith('patitas-pwa-') && nombre !== VERSION" in sw
+
+
 def test_el_service_worker_cambia_de_version_para_que_llegue_la_pantalla_nueva():
     sw = (CARPETA_PWA / "sw.js").read_text(encoding="utf-8")
     assert "patitas-pwa-v28" in sw  # #553
