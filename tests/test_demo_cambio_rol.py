@@ -4,11 +4,12 @@ Cada regla de seguridad tiene su prueba: modo apagado = 404, cuenta real = 404 (
 administrador), solo cuentas de demo existentes y activas, sesión normal del rol pedido,
 bitácora y límite por IP.
 """
+import pytest
 from fastapi.testclient import TestClient
 
 from app.api.main import crear_app
 from app.cupos.repositorio import RepositorioCuposEnMemoria
-from app.demo import correo
+from app.demo import correo, es_cuenta_demo
 from app.dominio.modelos import Refugio, Rol
 from app.reportes.repositorio import RepositorioEnMemoria
 from app.seguridad.tokens import EmisorTokens
@@ -148,3 +149,51 @@ def test_mas_de_30_cambios_en_15_minutos_desde_la_misma_ip_responde_429():
     r = cambiar(c, vet, "rescatista")
     assert r.status_code == 429
     assert int(r.headers["Retry-After"]) > 0
+
+
+# --- #551: solo las cuentas fijas de app/demo.py, no cualquier correo del dominio -------------
+
+INTRUSO = "intruso@demo.patitas.co"
+
+
+def test_solo_los_correos_exactos_de_cuentas_son_de_demostracion():
+    assert es_cuenta_demo(correo("admin")) and es_cuenta_demo(correo("veterinaria"))
+    assert not es_cuenta_demo(INTRUSO)
+    assert not es_cuenta_demo("admin@demo.patitas.co.evil.co")
+    assert not es_cuenta_demo(ADMIN_REAL)
+
+
+@pytest.mark.parametrize("correo_demo", [
+    INTRUSO, "  Intruso@DEMO.Patitas.co ", "admin@demo.patitas.co", "x@sub.demo.patitas.co"])
+def test_el_registro_de_adoptantes_rechaza_el_dominio_de_demo(correo_demo):
+    c = con_demo()
+    r = c.post("/adoptantes", json={"correo": correo_demo, "nombre": "Intruso",
+                                     "contrasena": CLAVE_REAL, "autoriza_datos": True})
+    assert r.status_code == 422
+    assert "demo.patitas.co" in r.json()["detail"]
+
+
+def test_el_administrador_tampoco_crea_cuentas_del_dominio_de_demo():
+    c = con_demo()
+    r = c.post("/admin/usuarios", json={"correo": INTRUSO, "nombre": "Intruso",
+                                         "rol": "veterinario", "contrasena": CLAVE_REAL},
+               headers=sesion(c, ADMIN_REAL, CLAVE_REAL))
+    assert r.status_code == 422
+    assert "demo.patitas.co" in r.json()["detail"]
+    assert c.app.state.usuarios.buscar_por_correo(INTRUSO) is None
+
+
+def test_ataque_completo_un_correo_del_dominio_que_no_esta_en_cuentas_no_cambia_de_rol():
+    c = con_demo()
+    # 1. Registrarse con un correo del dominio de demo ya no se puede.
+    registro = c.post("/adoptantes", json={"correo": INTRUSO, "nombre": "Intruso",
+                                           "contrasena": CLAVE_REAL, "autoriza_datos": True})
+    assert registro.status_code == 422
+    # 2. Si ya existiera en la base (creada antes del arreglo), no sirve para saltar de rol.
+    ServicioUsuarios(c.app.state.usuarios).registrar(INTRUSO, "Intruso", Rol.ADOPTANTE,
+                                                     CLAVE_REAL)
+    intruso = sesion(c, INTRUSO, CLAVE_REAL)
+    assert c.get("/demo/roles", headers=intruso).status_code == 404
+    r = cambiar(c, intruso, "administrador")
+    assert r.status_code == 404
+    assert r.json() == {"detail": "Not Found"}

@@ -4,8 +4,9 @@ El día de la sustentación se entra una sola vez y se salta entre las cuentas d
 de cada rol (las que crea app/demo.py) sin escribir contraseñas. Reglas:
 
 1. Solo con el modo demostración activo (si no, las rutas ni siquiera existen: 404).
-2. Solo desde una sesión de una cuenta @demo.patitas.co; una cuenta real recibe lo mismo que
-   si la ruta no existiera, aunque sea administrador.
+2. Solo desde una sesión de una de las cuentas fijas de app/demo.py (CUENTAS, correo exacto,
+   #551); cualquier otra recibe lo mismo que si la ruta no existiera, aunque sea administrador
+   o su correo termine en @demo.patitas.co.
 3. Solo entrega cuentas de demostración que ya existen y están activas, con el rol que
    tienen: nunca crea cuentas, nunca cambia roles, nunca entrega una cuenta real.
 4. No hay «súper cuenta»: quien llama recibe la cuenta de ese rol y la ruta le emite un
@@ -20,7 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.bitacora.repositorio import Evento, RepositorioBitacora
-from app.demo import CUENTAS, DOMINIO, correo
+from app.demo import CUENTAS, correo, es_cuenta_demo
 from app.dominio.modelos import Rol, Usuario
 from app.usuarios.intentos import LimiteIntentos
 from app.usuarios.repositorio import RepositorioUsuarios
@@ -45,10 +46,6 @@ class CuentaDemo:
     rol: Rol
     nombre: str
     correo: str
-
-
-def es_de_demo(usuario: Usuario) -> bool:
-    return usuario.correo.endswith(f"@{DOMINIO}")
 
 
 def clave_cambio_demo(ip: str) -> str:
@@ -91,11 +88,12 @@ class ServicioCambioDeRol:
             if rol_demo != rol:
                 continue
             cuenta = self._usuarios.buscar_por_correo(correo(usuario))
-            if cuenta is not None and cuenta.activo and cuenta.rol == rol and es_de_demo(cuenta):
+            if (cuenta is not None and cuenta.activo and cuenta.rol == rol
+                    and es_cuenta_demo(cuenta.correo)):
                 return cuenta
         return None
 
 
 def _exigir_demo(quien: Usuario) -> None:
-    if not es_de_demo(quien):
+    if not es_cuenta_demo(quien.correo):
         raise CambioNoDisponible

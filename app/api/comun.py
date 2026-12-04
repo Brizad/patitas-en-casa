@@ -9,7 +9,9 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from fastapi import Request
+from fastapi import HTTPException, Request
+
+from app.demo import MENSAJE_DOMINIO_DEMO, es_dominio_demo
 
 
 def ip_del_cliente(peticion: Request, ajustes) -> str:
@@ -33,6 +35,13 @@ def ip_del_cliente(peticion: Request, ajustes) -> str:
 
 class Contexto(SimpleNamespace):
     """Servicios, repositorios y dependencias de `crear_app`, con los mismos nombres."""
+
+
+def rechazar_dominio_demo(correo: str) -> None:
+    """#551: solo app/demo.py crea cuentas @demo.patitas.co; el registro de adoptantes y el
+    administrador responden 422."""
+    if es_dominio_demo(correo):
+        raise HTTPException(status_code=422, detail=MENSAJE_DOMINIO_DEMO)
 
 
 def fecha_utc(fecha: datetime | None) -> str | None:

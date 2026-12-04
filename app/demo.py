@@ -95,6 +95,28 @@ def correo(usuario: str) -> str:
     return f"{usuario}@{DOMINIO}"
 
 
+# #551: una cuenta es de demostración solo si es una de CUENTAS, con su correo exacto. No basta
+# con el dominio: antes cualquiera se registraba como loquesea@demo.patitas.co y saltaba al
+# administrador de demostración. Lo usan el cambio de rol y la simulación del recorrido.
+CORREOS_DEMO = frozenset(correo(usuario) for usuario, _, _ in CUENTAS)
+MENSAJE_DOMINIO_DEMO = (f"Los correos @{DOMINIO} son solo de las cuentas de demostración del "
+                        "sistema. Usa otro correo.")
+
+
+def _limpio(direccion: str) -> str:
+    return direccion.strip().lower()
+
+
+def es_cuenta_demo(direccion: str) -> bool:
+    return _limpio(direccion) in CORREOS_DEMO
+
+
+def es_dominio_demo(direccion: str) -> bool:
+    """Del dominio de demostración (o un subdominio): solo este módulo crea esas cuentas."""
+    dominio = _limpio(direccion).rpartition("@")[2]
+    return dominio == DOMINIO or dominio.endswith(f".{DOMINIO}")
+
+
 def cargar_demo(d: Dependencias, contrasena: str) -> bool:
     """Carga los datos si aún no existen. True si los cargó."""
     if d.usuarios.buscar_por_correo(correo("veterinaria")) is not None:

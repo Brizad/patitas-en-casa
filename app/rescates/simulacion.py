@@ -2,7 +2,7 @@
 hasta el animal, por el mismo camino que una ubicación real (ServicioRescates.compartir_ubicacion,
 marcada «simulada»). Así cualquier pestaña del ciudadano lo ve moverse igual que en la vida real.
 
-Solo para las cuentas de demostración (dominio de app/demo.py); para cualquier otra, 403. Al
+Solo para las cuentas fijas de app/demo.py (correo exacto, #551); para cualquier otra, 403. Al
 llegar espera unos segundos («¡Está llegando!») y marca la llegada («En el sitio»), igual que el
 botón «Ya estoy en el sitio». #504: ahí se detiene; desde ese punto (informe, fotos, «Atendido»)
 todo es el mismo código del rescate real, sin ramas para la demostración.
@@ -15,7 +15,7 @@ import time
 from collections.abc import Callable
 
 from app import config
-from app.demo import DOMINIO
+from app.demo import es_cuenta_demo
 from app.dominio.modelos import Usuario
 from app.reportes.repositorio import RepositorioReportes
 from app.rescates.distancia import desplazar
@@ -25,10 +25,6 @@ log = logging.getLogger(__name__)
 
 DISTANCIA_INICIAL_M = 1500
 RUMBO_INICIAL = 45  # llega desde el nororiente
-
-
-def es_cuenta_demo(usuario: Usuario) -> bool:
-    return usuario.correo.endswith(f"@{DOMINIO}")
 
 
 class Simulaciones:
@@ -42,7 +38,7 @@ class Simulaciones:
 
     def iniciar(self, rescatista: Usuario, codigo: str, en_hilo: bool = True) -> int:
         """Valida y arranca el recorrido; devuelve cuántos segundos dura."""
-        if not es_cuenta_demo(rescatista):
+        if not es_cuenta_demo(rescatista.correo):
             raise SinPermiso(
                 "El recorrido de demostración es solo para las cuentas de demostración.")
         self._servicio.exigir_en_camino(rescatista, codigo)

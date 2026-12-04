@@ -16,7 +16,7 @@ from fastapi import (
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel, Field
 
-from app.api.comun import Contexto, fecha_utc
+from app.api.comun import Contexto, fecha_utc, rechazar_dominio_demo
 from app.api.comun import cambiar as _cambio
 from app.api.seguridad import no_autenticado
 from app.bitacora.repositorio import Evento
@@ -163,6 +163,7 @@ def _diagnostico_de_ip(ctx: Contexto, peticion: Request) -> dict:
 
 
 def _crear_cuenta(ctx: Contexto, datos: CuentaEntrada) -> dict:
+    rechazar_dominio_demo(datos.correo)
     try:
         nueva = ctx.usuarios.registrar(datos.correo, datos.nombre, datos.rol, datos.contrasena)
     except CorreoDuplicado as error:
