@@ -57,4 +57,7 @@
 @media (max-width: 899px) {
   .ds .rol-demo--lado .rol-demo-boton { white-space: nowrap; width: auto; gap: 8px; }
   .personal--vet .rol-demo-menu { position: fixed; top: auto; right: 12px; bottom: 76px; }
+  /* En la barra de abajo del veterinario no cabe «Cambiar de rol»: dice «Rol» (nombre accesible completo). */
+  .personal--vet .rol-demo-largo { display: none; }
+  .ds .personal--vet .rol-demo .rol-demo-boton { min-height: 44px; padding: 0 8px; font-size: 12px; }
 }

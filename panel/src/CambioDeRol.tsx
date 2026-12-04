@@ -7,8 +7,8 @@ import "./cambio-rol.css";
 /** #545: cinta amarilla arriba mientras la sesión es de una cuenta de demostración. */
 export function CintaDemo() {
   return (
-    <p className="demo-cinta" role="note"><span>MODO DEMOSTRACIÓN</span>
-      Datos de prueba · cambia de rol con el botón amarillo «Cambiar de rol»</p>);
+    <aside className="demo-cinta" aria-label="Modo demostración"><span>MODO DEMOSTRACIÓN</span>
+      Datos de prueba · cambia de rol con el botón amarillo «Cambiar de rol»</aside>);
 }
 
 /** #545: «Cambiar de rol» y su menú «Ver el sistema como…» (docs/prototipo/panel-personal-v2.html).
