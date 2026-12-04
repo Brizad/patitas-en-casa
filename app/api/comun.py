@@ -6,7 +6,7 @@ lo que necesita; así ningún router repite treinta parámetros y las rutas no c
 """
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
 from fastapi import HTTPException, Request
@@ -42,6 +42,11 @@ def rechazar_dominio_demo(correo: str) -> None:
     administrador responden 422."""
     if es_dominio_demo(correo):
         raise HTTPException(status_code=422, detail=MENSAJE_DOMINIO_DEMO)
+
+
+def hoy_en_colombia() -> date:
+    """RN-09 (#558): una esterilización programada para hoy vale todo el día de Cúcuta."""
+    return datetime.now(timezone(timedelta(hours=-5))).date()
 
 
 def fecha_utc(fecha: datetime | None) -> str | None:

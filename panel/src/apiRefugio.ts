@@ -61,6 +61,40 @@ export interface FichaAnimal {
   id: number; nombre: string; especie: string; estado_salud: string; vacunado: boolean;
   esterilizado: boolean; ingresado_en: string; egresado_en: string | null;
   motivo_egreso: MotivoEgreso | null; historial: Nota[];
+  // RN-09 (#558): solo el veterinario los cambia. Concepto con quién y cuándo (UTC).
+  esterilizacion_programada: string | null; concepto: Concepto | null;
+  concepto_por: string | null; concepto_en: string | null;
+}
+
+export type Concepto = "apto" | "no_apto";
+export interface SaludAdopcion {
+  vacunado: boolean; esterilizado: boolean; esterilizacion_programada: string | null;
+  concepto: Concepto | null;
+}
+export interface Requisito { clave: string; nombre: string; cumple: boolean; falta: string | null }
+export interface RequisitosAdopcion { animal_id: number; puede_publicar: boolean; requisitos: Requisito[] }
+
+/** RN-09: qué requisitos de salud cumple el animal y cuáles faltan para publicarlo. */
+export const requisitosAdopcion = (t: string, id: number) =>
+  pedir<RequisitosAdopcion>(`/refugio/animales/${id}/requisitos-adopcion`, {}, t);
+
+/** RN-09: solo el veterinario (403 si no). Queda en la bitácora con el valor anterior y el nuevo. */
+export const guardarSaludAdopcion = (t: string, id: number, salud: SaludAdopcion) =>
+  pedir<FichaAnimal & RequisitosAdopcion>(`/refugio/animales/${id}/requisitos-salud`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(salud),
+  }, t);
+
+/** El motivo visible junto a «Publicar» deshabilitado: lo que falta, como lo dice el servidor. */
+export function motivoSinPublicar(r: RequisitosAdopcion): string {
+  const faltan = r.requisitos.filter((x) => !x.cumple && x.falta).map((x) => x.falta);
+  if (faltan.length === 0) return "";
+  const texto = faltan.join("; ");
+  return `No se puede publicar todavía: ${texto}.`;
+}
+
+/** Ya esterilizado, la fecha programada no aplica: no se envía. */
+export function cuerpoSalud(s: SaludAdopcion): SaludAdopcion {
+  return { ...s, esterilizacion_programada: s.esterilizado ? null : s.esterilizacion_programada || null };
 }
 
 export const animales = (t: string) => pedir<FichaAnimal[]>("/refugio/animales", {}, t);

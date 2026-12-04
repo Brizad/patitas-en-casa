@@ -83,3 +83,24 @@ def test_postgres_sin_refugios_da_un_error_claro(bd_limpia):
         conexion.execute(text("TRUNCATE TABLE refugios CASCADE"))
     with pytest.raises(LookupError, match="refugio"):
         RepositorioCuposPostgres.primer_refugio(bd_limpia)
+
+
+def test_guarda_y_lee_los_requisitos_de_salud_rn09(fabrica):
+    """#558: vacunas, esterilización programada y concepto con quién y cuándo, igual en los dos."""
+    from dataclasses import replace
+    from datetime import UTC, date, datetime
+
+    repositorio = fabrica(40, 0)
+    guardado = animal()
+    repositorio.ocupar_cupo(guardado)
+    cuando = datetime(2026, 12, 4, 15, 30, tzinfo=UTC)
+    cambiado = replace(repositorio.animal(guardado.id), esterilizado=False,
+                       esterilizacion_programada=date(2027, 1, 15), concepto_apto=True,
+                       concepto_por="vet@refugio.co", concepto_en=cuando)
+    assert repositorio.actualizar_salud(cambiado) is True
+    leido = repositorio.animal(guardado.id)
+    assert (leido.vacunado, leido.esterilizado, leido.esterilizacion_programada) == (
+        True, False, date(2027, 1, 15))
+    assert (leido.concepto_apto, leido.concepto_por, leido.concepto_en) == (
+        True, "vet@refugio.co", cuando)
+    assert repositorio.actualizar_salud(replace(cambiado, id=999)) is False

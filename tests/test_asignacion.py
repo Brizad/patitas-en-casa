@@ -3,6 +3,7 @@ import itertools
 import random
 
 from app.adopciones.asignacion import asignar
+from tests.ayuda_adopcion import dejar_apto
 from tests.test_decision_adopcion import PUBLICACION, en_memoria, h, preparar
 
 
@@ -46,6 +47,7 @@ def test_api_propuesta_de_jornada():
                                       "estado_salud": "sano"}, headers=coord)
     toby = next(a["id"] for a in c.get("/refugio/animales", headers=coord).json()
                 if a["nombre"] == "Toby")
+    dejar_apto(c, toby)  # RN-09 (#558)
     c.post(f"/refugio/animales/{toby}/publicacion",
            json={**PUBLICACION, "apto_ninos": True}, headers=coord)
     propuesta = c.get("/refugio/jornada/propuesta", headers=coord).json()

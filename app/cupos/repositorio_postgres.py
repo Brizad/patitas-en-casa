@@ -9,6 +9,7 @@ from __future__ import annotations
 from sqlalchemy import Engine, func, insert, select, update
 
 from app.bd.esquema import animales, historial_clinico, refugios
+from app.cupos.repositorio import CAMPOS_SALUD
 from app.dominio.modelos import (
     Animal,
     Especie,
@@ -108,6 +109,12 @@ class RepositorioCuposPostgres:
                 .returning(refugios.c.nombre, refugios.c.capacidad, refugios.c.ocupados)).one()
         return Refugio(fila.nombre, fila.capacidad, fila.ocupados)
 
+    def actualizar_salud(self, animal: Animal) -> bool:
+        with self._motor.begin() as conexion:
+            return conexion.execute(update(animales).where(
+                animales.c.id == animal.id, animales.c.refugio_id == self._refugio_id).values(
+                {campo: getattr(animal, campo) for campo in CAMPOS_SALUD})).rowcount == 1
+
     def historial(self, animal_id: int) -> list[NotaClinica]:
         with self._motor.connect() as conexion:
             filas = conexion.execute(select(historial_clinico).where(
@@ -124,7 +131,10 @@ def _animal(fila) -> Animal:
                   esterilizado=fila["esterilizado"], id=fila["id"],
                   ingresado_en=fila["ingresado_en"], egresado_en=fila["egresado_en"],
                   motivo_egreso=MotivoEgreso(fila["motivo_egreso"])
-                  if fila["motivo_egreso"] else None)
+                  if fila["motivo_egreso"] else None,
+                  esterilizacion_programada=fila["esterilizacion_programada"],
+                  concepto_apto=fila["concepto_apto"], concepto_por=fila["concepto_por"],
+                  concepto_en=fila["concepto_en"])
 
 
 class SinCupo(Exception):
