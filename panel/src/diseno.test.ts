@@ -159,8 +159,9 @@ describe("textos para personas, no para el documento de requisitos (#400)", () =
     const sinComentarios = fuentes.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
     expect(sinComentarios).not.toMatch(/\((?:RF|RNF|RN)-\d+|RN-\d+\)|pantalla P-\d+/);
   });
-  it("en el celular la cola no deja la tarjeta «Elige un reporte» al final", () => {
-    expect(pantallas["./ColaDetalle.tsx"]).toContain('"vet-card vet-detalle vet-detalle--vacio"'); // oculta en el celular (vet-detalle.css)
+  it("sin reporte elegido no queda la tarjeta vacía «Elige un reporte»: va el mapa del turno (#546)", () => {
+    expect(pantallas["./ColaDetalle.tsx"]).not.toContain("Elige un reporte de la lista");
+    expect(pantallas["./ColaDetalle.tsx"]).toContain("<MapaTurno casos={casos} alElegir={alElegir} />");
   });
   it("una barra en 0 no se dibuja (antes quedaba una rayita)", () => {
     expect(fuentes).toContain("{v > 0 && <span");

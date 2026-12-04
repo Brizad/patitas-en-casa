@@ -1,7 +1,7 @@
 // Panel del veterinario (#522): llamadas de solo lectura y funciones puras (probadas con vitest).
 // Todo sale del sistema: si no hay dato, «—» o no se muestra. El orden de la cola lo decide el
 // servidor; aquí solo se cuenta, se filtra y se da formato.
-import { Deteccion, ReporteEnCola, pedir } from "./api";
+import { Deteccion, Prioridad, ReporteEnCola, pedir } from "./api";
 import { SIN_DATO, ZONA_HORARIA, esDeHoy, textoEspecie } from "./bandejas";
 
 export interface Semana {
@@ -145,3 +145,22 @@ export function barrasCalidad(d: Deteccion | null | undefined): { nombre: string
   return ([["Animal visible", v.visible], ["Luz", v.luz], ["Nitidez", v.nitidez], ["Duración", v.duracion]] as const)
     .filter(([, n]) => n !== null).map(([nombre, n]) => ({ nombre, valor: Math.round((n as number) * 100) }));
 }
+
+/** #546: «Mapa del turno»: crítica rojo, alta naranja, media amarillo, baja verde. */
+export const COLOR_PIN: Record<Prioridad, string> = {
+  critica: "#D93B3B", alta: "#F08A24", media: "#FFD23F", baja: "#5BBF7A",
+};
+
+export interface PinTurno { codigo: string; prioridad: Prioridad; color: string; latitud: number; longitud: number }
+
+/** Un pin por caso abierto que tiene punto (los reportes viejos sin GPS no van al mapa). */
+export function pinesDelTurno(casos: ReporteEnCola[]): PinTurno[] {
+  return casos.flatMap((r) => r.ubicacion.latitud === null || r.ubicacion.longitud === null ? [] : [{
+    codigo: r.codigo, prioridad: r.prioridad, color: COLOR_PIN[r.prioridad],
+    latitud: r.ubicacion.latitud, longitud: r.ubicacion.longitud,
+  }]);
+}
+
+export const casosAbiertos = (n: number) =>
+  n === 0 ? "No hay casos abiertos" : n === 1 ? "1 caso abierto" : `${n} casos abiertos`;
+
