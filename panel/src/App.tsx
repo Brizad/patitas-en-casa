@@ -4,6 +4,8 @@ import { Cuenta, iniciarSesion, miCuenta } from "./api";
 import Administracion from "./Administracion";
 import AdopcionesCoordinador from "./AdopcionesCoordinador";
 import Adoptante from "./Adoptante";
+import CambioDeRol, { CintaDemo } from "./CambioDeRol";
+import { RolesDemo, rolesDemo } from "./cambioRol";
 import Cola from "./Cola";
 import Historial from "./Historial";
 import Indicadores from "./Indicadores";
@@ -48,19 +50,30 @@ export default function App() {
   const [cuenta, setCuenta] = useState<Cuenta | null>(null);
   const [pantalla, setPantalla] = useState<Pantalla | null>(null);
   const [porRevisar, setPorRevisar] = useState(0); // #522: contador del menú (lo cuenta la cola)
-  if (!token || !cuenta) {
-    return <InicioSesion alEntrar={(t, c) => {
-      setToken(t); setCuenta(c); setPantalla(pantallasDelRol(c.rol)[0] ?? null);
-    }} />;
-  }
+  const [demo, setDemo] = useState<RolesDemo | null>(null); // #545: null = sin modo demostración
+  useEffect(() => {
+    setDemo(null);
+    if (token) rolesDemo(token).then(setDemo);
+  }, [token]);
+  // #545: entrar y cambiar de rol en modo demostración hacen lo mismo: sesión nueva y su pantalla inicial.
+  const entrar = (t: string, c: Cuenta) => {
+    setToken(t); setCuenta(c); setPorRevisar(0); setPantalla(pantallasDelRol(c.rol)[0] ?? null);
+  };
+  if (!token || !cuenta) return <InicioSesion alEntrar={entrar} />;
   const salir = () => { setToken(null); setCuenta(null); };
+  const cambioDeRol = (hacia: "lado" | "abajo") =>
+    demo && <CambioDeRol token={token} roles={demo} alCambiar={entrar} hacia={hacia} />;
   // #420: el adoptante tiene su propia vista («Elige a tu compañero»), sin la barra del personal.
-  if (cuenta.rol === "adoptante") return <Adoptante token={token} nombre={cuenta.nombre} alSalir={salir} />;
+  if (cuenta.rol === "adoptante") {
+    return (<>{demo && <CintaDemo />}
+      <Adoptante token={token} nombre={cuenta.nombre} alSalir={salir} extra={cambioDeRol("abajo")} /></>);
+  }
   const pantallas = pantallasDelRol(cuenta.rol);
   const esVet = cuenta.rol === "veterinario"; // #522: su panel renovado (los demás roles no cambian)
   // #432: como el prototipo del personal, menú lateral oscuro en el computador y compacto en el
   // celular. Mismas pantallas, mismos permisos: solo cambia la forma.
-  return (
+  return (<>
+    {demo && <CintaDemo />}
     <main className={`panel personal${esVet ? " personal--vet" : ""}`}>
       {/* D-08: el primer Tab ofrece ir directo a la cola sin recorrer la barra. */}
       {pantalla === "cola" && <a className="ds-saltar" href="#cola">Saltar a la cola</a>}
@@ -82,6 +95,7 @@ export default function App() {
           <img className="icono-rol" src={`/diseno/roles/${cuenta.rol}.svg`} alt="" width="36" height="36" />
           <span className="quien"><strong>{cuenta.nombre}</strong><span className="rol">{cuenta.rol}</span></span>
           {esVet && <span className="lateral-turno"><i aria-hidden="true" />En turno</span>}
+          {cambioDeRol("lado")}
           <button onClick={salir}>Salir</button>
         </div>
       </aside>
@@ -104,7 +118,7 @@ export default function App() {
       {pantalla === "administracion" && <Administracion token={token} yo={cuenta.correo} />}
       {pantalla === null && <p className="ds-vacio">Tu rol no tiene pantallas en el panel.</p>}
       </div>
-    </main>
+    </main></>
   );
 }
 

@@ -1,0 +1,60 @@
+/* Cambio de rol en modo demostración (#545), como docs/prototipo/panel-personal-v2.html. Colores fijos
+   (no los del tema): la cinta y el menú se ven igual en claro y en oscuro, con buen contraste. */
+.demo-cinta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin: 0;
+  padding: 6px 12px; background: #FFD23F; color: #2B2340; border-bottom: 2px solid #2B2340; font-size: 13px;
+  font-weight: 800; text-align: center; }
+.demo-cinta span { padding: 2px 10px; border-radius: 999px; background: #2B2340; color: #FFD23F; font-size: 11px;
+  letter-spacing: .06em; }
+
+.rol-demo { position: relative; }
+.rol-demo-boton > span:first-child::first-letter { text-transform: uppercase; }
+.ds .rol-demo .rol-demo-boton { justify-content: space-between; width: 100%; min-height: 44px;
+  padding: 0 12px; background: #FFD23F; color: #2B2340; border: 2px solid #2B2340; border-radius: 14px;
+  box-shadow: 0 3px 0 #00000055; font-weight: 800; }
+.ds .rol-demo .rol-demo-boton:hover:not(:disabled) { background: #FFE070; }
+
+.rol-demo-menu { position: absolute; z-index: 60; top: calc(100% + 10px); right: 0; width: min(330px, calc(100vw - 24px));
+  padding: 14px; background: #FFFFFF; color: #2B2340; border: 3px solid #2B2340; border-radius: 20px;
+  box-shadow: 6px 6px 0 #2B2340; text-align: left; }
+.rol-demo-menu h3 { margin: 0 0 2px; font: 600 17px var(--pc-serif, inherit); color: #2B2340; }
+.rol-demo-menu > p { margin: 0 0 10px; color: #5a5170; font-size: 13px; }
+.rol-demo-menu hr { margin: 8px 0; border: 0; border-top: 2px dashed #E6DFF0; }
+.ds .rol-demo .rol-demo-opcion { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%;
+  min-height: 52px; padding: 8px; background: none; color: #2B2340; border: 2px solid transparent; border-radius: 14px;
+  box-shadow: none; text-align: left; text-decoration: none; font-weight: 600; }
+.ds .rol-demo .rol-demo-opcion:hover:not(:disabled) { background: #FFF8EE; border-color: #E6DFF0; }
+.ds .rol-demo .rol-demo-opcion--actual, .ds .rol-demo .rol-demo-opcion--actual:hover:not(:disabled) { background: #E9E2FF; border-color: #7A5AF8; }
+.ds .rol-demo .rol-demo-opcion:focus-visible { outline: 3px solid #7A5AF8; outline-offset: 1px; }
+.rol-demo-av { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 2px solid #2B2340;
+  border-radius: 50%; color: #2B2340; font: normal 800 13px var(--pc-sans, inherit); }
+.rol-demo-opcion b { display: block; font-size: 14px; }
+.rol-demo-opcion small { display: block; color: #5a5170; font-size: 12px; font-weight: 600; }
+.rol-demo-opcion em { margin-left: auto; color: #5B3FD6; font-size: 12px; font-style: normal; font-weight: 800; white-space: nowrap; }
+.rol-demo-error { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #FBD9E3; color: #2B2340; font-size: 13px; }
+.rol-demo-nota { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: #FFF8EE; color: #5a5170; font-size: 11.5px; }
+
+/* El adoptante: el botón va en su barra de arriba, sin ocupar todo el ancho. */
+.rol-demo--abajo { flex-basis: auto; }
+.ds .rol-demo--abajo .rol-demo-boton { white-space: nowrap; width: auto; gap: 8px; }
+
+/* La columna del menú es «sticky» (su propia capa): con el menú abierto va por encima del contenido. */
+.lateral:has(.rol-demo-menu) { z-index: 70; }
+@media (max-width: 559px) {
+  .ds .rol-demo--abajo .rol-demo-boton { min-height: 40px; padding: 0 8px; font-size: 13px; }
+  .rol-demo--abajo .rol-demo-largo { display: none; } /* «Rol»: el nombre accesible sigue completo */
+  /* El menú ocupa el ancho de la barra del adoptante, sin salirse de la pantalla. */
+  .adop-barra:has(.rol-demo) { position: relative; padding: 0 8px; }
+  .adop-barra:has(.rol-demo) .adop-controles { gap: 4px; }
+  .rol-demo--abajo { position: static; }
+  .rol-demo--abajo .rol-demo-menu { top: calc(100% + 4px); left: 8px; right: 8px; width: auto; }
+}
+@media (min-width: 900px) {
+  /* En el computador el menú sale a la derecha de la tarjeta del usuario, hacia arriba. */
+  .rol-demo--lado { flex-basis: 100%; }
+  .rol-demo--lado .rol-demo-menu { top: auto; right: auto; bottom: 0; left: calc(100% + 24px); }
+}
+/* Celular del veterinario: su menú es una barra fija abajo; el de roles se abre hacia arriba. */
+@media (max-width: 899px) {
+  .ds .rol-demo--lado .rol-demo-boton { white-space: nowrap; width: auto; gap: 8px; }
+  .personal--vet .rol-demo-menu { position: fixed; top: auto; right: 12px; bottom: 76px; }
+}
