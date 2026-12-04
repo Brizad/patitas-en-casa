@@ -129,6 +129,9 @@ en `crear_app()`, y obtienen el token con `POST /auth/token` (ver `sesion()` en
 - Contraseñas solo como hash Argon2id; nunca registrar contraseñas ni tokens en logs.
 - `GET /indicadores/publicos` (#426) es público: solo tres totales anónimos (reportes,
   rescatados y adoptados) para la portada, recalculados como mucho cada 10 minutos.
+- #545: `GET /demo/roles` y `POST /demo/cambiar-rol` solo existen con `PATITAS_DEMO_ACTIVA=true`
+  y solo responden a sesiones `@demo.patitas.co` (404 a las reales); entregan la sesión normal de
+  la cuenta de demo de ese rol (`app/usuarios/cambio_de_rol.py`).
 - `POST /refugio/ingresos` es solo del coordinador (`dependencies=[coordinacion]`, 403 para el
   veterinario; pantalla P-06 del prototipo). `GET /cola` y `GET /refugio/ocupacion` usan `personal`.
 - #508: `PUT /refugio/animales/{id}/perfil-adopcion` (coordinador o veterinario) y `PUT /refugio/animales/{id}/salud-adopcion` (solo veterinario, 403 para el coordinador).

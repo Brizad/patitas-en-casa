@@ -175,12 +175,13 @@ def instalar_middlewares(app: FastAPI, repositorio_bitacora: RepositorioBitacora
     async def registrar_en_bitacora(peticion: Request, siguiente):
         """RF-32: toda petición que cambia datos y sale bien queda en la bitácora. Se guarda
         la PLANTILLA de la ruta y sus parámetros, nunca el cuerpo (contraseñas, datos
-        personales). El inicio de sesión no cambia datos y ya lo cuenta DT-06."""
+        personales). El inicio de sesión no cambia datos y ya lo cuenta DT-06; el cambio de rol de
+        demostración lo registra su servicio con las dos cuentas (#545)."""
         respuesta = await siguiente(peticion)
         ruta = peticion.scope.get("route")
         if (peticion.method in ("POST", "PUT", "PATCH", "DELETE")
                 and 200 <= respuesta.status_code < 300 and ruta is not None
-                and ruta.path != "/auth/token"):
+                and ruta.path not in ("/auth/token", "/demo/cambiar-rol")):
             # #125: el sondeo del trabajador sin trabajos (204) no es una acción.
             if respuesta.status_code == 204 and ruta.path == "/video/trabajos/reclamar":
                 return respuesta
