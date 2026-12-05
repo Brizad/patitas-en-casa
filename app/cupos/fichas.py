@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, date, datetime
 
 from app.cupos.repositorio import RepositorioCupos
-from app.dominio.modelos import NotaClinica, Rol, TipoNota, Usuario
+from app.dominio.modelos import Animal, NotaClinica, Rol, TipoNota, Usuario
 
 MIN_LETRAS_NOTA = 3
 
@@ -40,3 +41,22 @@ class ServicioFichas:
                            registrada_en=self._reloj())
         self._repositorio.agregar_nota(nota)
         return nota
+
+    def actualizar_salud(self, animal_id: int, autor: Usuario, *, vacunado: bool,
+                         esterilizado: bool, esterilizacion_programada: date | None,
+                         concepto_apto: bool | None) -> tuple[Animal, Animal]:
+        """RN-09 (#558): solo el veterinario. Devuelve (antes, después) para la bitácora. Si el
+        concepto cambia, quedan su correo y la hora; sin concepto, ninguno de los dos."""
+        if autor.rol != Rol.VETERINARIO:
+            raise PermissionError("Solo el veterinario cambia la salud y el concepto.")
+        antes = self._repositorio.animal(animal_id)
+        if antes is None:
+            raise AnimalNoEncontrado(f"No hay un animal {animal_id} en este refugio.")
+        despues = replace(antes, vacunado=vacunado, esterilizado=esterilizado,
+                          esterilizacion_programada=esterilizacion_programada,
+                          concepto_apto=concepto_apto)
+        if concepto_apto != antes.concepto_apto:
+            despues.concepto_por, despues.concepto_en = (
+                (None, None) if concepto_apto is None else (autor.correo, self._reloj()))
+        self._repositorio.actualizar_salud(despues)
+        return antes, despues

@@ -25,7 +25,7 @@ NUCLEO = ["dominio/modelos.py", "avisos/modelos.py", "avisos/repositorio.py",
           "adopciones/compatibilidad.py", "adopciones/asignacion.py",
           "bitacora/repositorio.py", "adopciones/fotos.py", "indicadores/calculo.py",
           "indicadores/exportar.py", "video/modelos.py", "video/repositorio.py",
-          "video/servicio.py", "usuarios/cambio_de_rol.py"]
+          "video/servicio.py", "usuarios/cambio_de_rol.py", "adopciones/requisitos.py"]
 
 
 def importaciones(ruta: Path) -> set[str]:

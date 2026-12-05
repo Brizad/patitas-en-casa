@@ -18,6 +18,7 @@ from app.seguridad.tokens import EmisorTokens
 from app.usuarios.repositorio import RepositorioUsuariosEnMemoria
 from app.usuarios.repositorio_postgres import RepositorioUsuariosPostgres
 from app.usuarios.servicio import ServicioUsuarios
+from tests.ayuda_adopcion import dejar_apto
 
 CLAVE = "clave-de-prueba-larga"  # falsa
 PERFIL = {"vivienda": "casa", "tiene_patio": True, "hay_ninos": False,
@@ -40,6 +41,7 @@ def preparar(c):
     c.post("/refugio/ingresos", json={"nombre": "Canela", "especie": "gato",
                                       "estado_salud": "sana"}, headers=coord)
     animal_id = c.get("/refugio/animales", headers=coord).json()[0]["id"]
+    dejar_apto(c, animal_id)  # RN-09 (#558)
     c.post(f"/refugio/animales/{animal_id}/publicacion", json=PUBLICACION, headers=coord)
     for correo, ninos in (("lau@correo.co", False), ("ana@correo.co", True)):
         c.post("/adoptantes", json={"correo": correo, "nombre": "X", "contrasena": CLAVE,

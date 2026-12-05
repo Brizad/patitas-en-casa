@@ -15,6 +15,7 @@ from app.seguridad.tokens import EmisorTokens
 from app.usuarios.repositorio import RepositorioUsuariosEnMemoria
 from app.usuarios.servicio import ServicioUsuarios
 from scripts.operacion import publicar_animales_prototipo as script
+from tests.ayuda_adopcion import dejar_apto
 
 CLAVE = "clave-de-prueba-larga"  # falsa
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 100
@@ -23,9 +24,10 @@ JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 100
 class ApiDePrueba(script.Api):
     """La misma clase del script, pero las peticiones van al TestClient."""
 
-    def __init__(self, cliente: TestClient) -> None:
+    def __init__(self, cliente: TestClient, con_veterinario: bool = True) -> None:
         super().__init__("http://prueba")
         self.c = cliente
+        self.con_veterinario = con_veterinario
 
     def pedir(self, metodo, ruta, cuerpo=None, tipo=None, espera=120):
         cabeceras = {"Authorization": f"Bearer {self.token}"} if self.token else {}
@@ -34,16 +36,20 @@ class ApiDePrueba(script.Api):
         r = self.c.request(metodo, ruta, content=cuerpo, headers=cabeceras)
         if r.status_code >= 400:
             raise script.ErrorApi(r.status_code, str(r.json().get("detail", "")))
+        if self.con_veterinario and ruta == "/refugio/ingresos":
+            # RN-09 (#558): como si el veterinario ya hubiera dado su concepto.
+            nuevo = max(a["id"] for a in self.c.get("/refugio/animales", headers=cabeceras).json())
+            dejar_apto(self.c, nuevo)
         return r.json() if r.content else None
 
 
-def preparar(cupo=40):
+def preparar(cupo=40, con_veterinario=True):
     usuarios = RepositorioUsuariosEnMemoria()
     ServicioUsuarios(usuarios).registrar("coord@patitas.co", "Coord", Rol.COORDINADOR, CLAVE)
     c = TestClient(crear_app(RepositorioEnMemoria(), RepositorioCuposEnMemoria(Refugio("D", cupo)),
                              repositorio_usuarios=usuarios,
                              emisor_tokens=EmisorTokens("secreto-de-pruebas-con-mas-de-32-caracteres")))
-    api = ApiDePrueba(c)
+    api = ApiDePrueba(c, con_veterinario)
     api.entrar("coord@patitas.co", CLAVE)
     return c, api
 
@@ -101,3 +107,13 @@ def test_una_foto_que_falta_no_detiene_la_publicacion(tmp_path):
     _, api = preparar()
     r = script.publicar_todos(api, tmp_path, lambda _: None)  # carpeta vacía
     assert len(r["publicados"]) == 22 and "sin foto" in r["publicados"][0]
+
+
+def test_sin_el_concepto_del_veterinario_ingresan_pero_esperan_sin_publicar(fotos):
+    """RN-09 (#558): el coordinador solo no puede publicarlos; quedan en el refugio y se listan."""
+    c, api = preparar(con_veterinario=False)
+    r = script.publicar_todos(api, fotos, lambda _: None)
+    assert r["publicados"] == [] and r["faltaron"] == []
+    assert len(r["esperan_veterinario"]) == 22
+    assert "falta el concepto “apto” del veterinario" in r["esperan_veterinario"][0]
+    assert c.get("/adopciones/animales").json() == []

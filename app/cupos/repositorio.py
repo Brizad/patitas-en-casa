@@ -8,6 +8,10 @@ from typing import Protocol
 
 from app.dominio.modelos import Animal, MotivoEgreso, NotaClinica, Refugio
 
+# RN-09 (#558): lo que el veterinario cambia de la ficha para la adopción.
+CAMPOS_SALUD = ("vacunado", "esterilizado", "esterilizacion_programada", "concepto_apto",
+                "concepto_por", "concepto_en")
+
 
 class RepositorioCupos(Protocol):
     def refugio(self) -> Refugio: ...
@@ -45,6 +49,11 @@ class RepositorioCupos(Protocol):
         ...
 
     def historial(self, animal_id: int) -> list[NotaClinica]: ...
+
+    def actualizar_salud(self, animal: Animal) -> bool:
+        """RN-09 (#558): guarda vacunas, esterilización (y su fecha) y el concepto del
+        veterinario de un animal de este refugio. False si no está."""
+        ...
 
 
 class RepositorioCuposEnMemoria:
@@ -101,3 +110,11 @@ class RepositorioCuposEnMemoria:
 
     def historial(self, animal_id: int) -> list[NotaClinica]:
         return [n for n in self._notas if n.animal_id == animal_id]
+
+    def actualizar_salud(self, animal: Animal) -> bool:
+        actual = next((a for a in self._animales if a.id == animal.id), None)
+        if actual is None:
+            return False
+        for campo in CAMPOS_SALUD:
+            setattr(actual, campo, getattr(animal, campo))
+        return True

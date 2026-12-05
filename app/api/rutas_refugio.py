@@ -2,6 +2,9 @@
 RF-26, RN-04) (DT-13, #267)."""
 from __future__ import annotations
 
+from datetime import date
+from typing import Literal
+
 from fastapi import (
     APIRouter,
     HTTPException,
@@ -9,7 +12,8 @@ from fastapi import (
 )
 from pydantic import BaseModel, Field
 
-from app.api.comun import Contexto, fecha_utc
+from app.adopciones.requisitos import requisitos_de_publicacion
+from app.api.comun import Contexto, fecha_utc, hoy_en_colombia
 from app.api.comun import cambiar as _cambio
 from app.cupos.fichas import AnimalNoEncontrado, NotaInvalida, ServicioFichas
 from app.cupos.servicio import CupoAgotado
@@ -36,6 +40,18 @@ class EgresoEntrada(BaseModel):
     motivo: MotivoEgreso
 
 
+class SaludFichaEntrada(BaseModel):
+    """RN-09 (#558): lo que el veterinario cambia en la ficha para la adopción."""
+
+    vacunado: bool
+    esterilizado: bool
+    esterilizacion_programada: date | None = None
+    concepto: Literal["apto", "no_apto"] | None = None
+
+
+CONCEPTO = {True: "apto", False: "no_apto", None: None}
+
+
 class NotaEntrada(BaseModel):
     tipo: TipoNota
     texto: str = Field(max_length=2000)
@@ -43,10 +59,41 @@ class NotaEntrada(BaseModel):
 
 def _ficha(animal: Animal) -> dict:
     return {"id": animal.id, "nombre": animal.nombre, "especie": animal.especie.value,
-            "estado_salud": animal.estado_salud, "vacunado": animal.vacunado,
-            "esterilizado": animal.esterilizado, "ingresado_en": fecha_utc(animal.ingresado_en),
+            "estado_salud": animal.estado_salud, "ingresado_en": fecha_utc(animal.ingresado_en),
             "egresado_en": fecha_utc(animal.egresado_en),
-            "motivo_egreso": animal.motivo_egreso.value if animal.motivo_egreso else None}
+            "motivo_egreso": animal.motivo_egreso.value if animal.motivo_egreso else None,
+            **_salud(animal), "concepto_por": animal.concepto_por,
+            "concepto_en": fecha_utc(animal.concepto_en)}
+
+
+def _salud(animal: Animal) -> dict:
+    """RN-09: lo que cambia el veterinario (también es el antes y el después de la bitácora)."""
+    programada = animal.esterilizacion_programada
+    return {"vacunado": animal.vacunado, "esterilizado": animal.esterilizado,
+            "esterilizacion_programada": programada.isoformat() if programada else None,
+            "concepto": CONCEPTO[animal.concepto_apto]}
+
+
+def _requisitos(repo, animal: Animal) -> dict:
+    requisitos = requisitos_de_publicacion(animal, len(repo.historial(animal.id)),
+                                           hoy_en_colombia())
+    return {"animal_id": animal.id, "puede_publicar": all(r.cumple for r in requisitos),
+            "requisitos": [{"clave": r.clave, "nombre": r.nombre, "cumple": r.cumple,
+                            "falta": None if r.cumple else r.falta} for r in requisitos]}
+
+
+def _guardar_salud(ctx: Contexto, animal_id: int, datos: SaludFichaEntrada, peticion: Request,
+                   veterinario: Usuario) -> dict:
+    repo = ctx.fichas_de(veterinario)
+    try:
+        antes, despues = ServicioFichas(repo).actualizar_salud(
+            animal_id, veterinario, vacunado=datos.vacunado, esterilizado=datos.esterilizado,
+            esterilizacion_programada=datos.esterilizacion_programada,
+            concepto_apto={"apto": True, "no_apto": False, None: None}[datos.concepto])
+    except AnimalNoEncontrado as error:
+        raise HTTPException(status_code=404, detail="No hay ese animal en tu refugio.") from error
+    _cambio(peticion, _salud(antes), _salud(despues))  # RNF-12: valor anterior y nuevo
+    return {**_ficha(despues), **_requisitos(repo, despues)}
 
 
 def _registrar_ingreso(ctx: Contexto, datos: IngresoEntrada, peticion: Request,
@@ -139,6 +186,18 @@ def _rutas_de_ingreso_y_ficha(rutas: APIRouter, ctx: Contexto) -> None:
     @rutas.get("/refugio/animales/{animal_id}")
     def ficha_clinica(animal_id: int, usuario: Usuario = personal):
         return _ficha_clinica(ctx, animal_id, usuario)
+
+    @rutas.get("/refugio/animales/{animal_id}/requisitos-adopcion")
+    def requisitos_de_adopcion(animal_id: int, usuario: Usuario = personal):
+        """RN-09 (#558): qué requisitos de salud cumple y cuáles faltan para publicarlo."""
+        repo = fichas_de(usuario)
+        return _requisitos(repo, _animal_o_404(repo, animal_id))
+
+    @rutas.put("/refugio/animales/{animal_id}/requisitos-salud")
+    def guardar_requisitos_de_salud(animal_id: int, datos: SaludFichaEntrada, peticion: Request,
+                                    veterinario: Usuario = veterinaria):
+        """RN-09 (#558): solo el veterinario: vacunas, esterilización (o su fecha) y concepto."""
+        return _guardar_salud(ctx, animal_id, datos, peticion, veterinario)
 
     @rutas.post("/refugio/animales/{animal_id}/historial", status_code=201)
     def agregar_nota_clinica(animal_id: int, datos: NotaEntrada,

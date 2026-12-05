@@ -44,6 +44,7 @@ from app.adopciones.modelos import (
     Vivienda,
 )
 from app.adopciones.perfil import perfil_de_adopcion
+from app.adopciones.requisitos import AnimalYaEgreso, RequisitosIncompletos, exigir_publicable
 from app.adopciones.servicio import (
     MENSAJE_SIN_SEGUIMIENTO,
     AnimalNoDisponible,
@@ -58,7 +59,7 @@ from app.adopciones.servicio import (
     SolicitudRepetida,
     SolicitudYaDecidida,
 )
-from app.api.comun import Contexto, fecha_utc, rechazar_dominio_demo
+from app.api.comun import Contexto, fecha_utc, hoy_en_colombia, rechazar_dominio_demo
 from app.api.comun import cambiar as _cambio
 from app.api.seguridad import exigir_rol
 from app.documentos.pdf import generar_pdf
@@ -249,10 +250,12 @@ def _guardar_perfil(ctx: Contexto, datos: PerfilEntrada, peticion: Request,
 
 def _publicar_animal(ctx: Contexto, animal_id: int, datos: PublicacionEntrada,
                      coordinador: Usuario) -> dict:
-    animal = _exigir(ctx.fichas_de(coordinador).animal(animal_id),
-                     "No hay ese animal en tu refugio.")
-    if animal.egresado_en is not None:
-        raise HTTPException(status_code=409, detail=f"{animal.nombre} ya egresó.")
+    fichas = ctx.fichas_de(coordinador)
+    animal = _exigir(fichas.animal(animal_id), "No hay ese animal en tu refugio.")
+    try:  # RN-09 (#558): la regla y «ya egresó» viven en app/adopciones/requisitos.py
+        exigir_publicable(animal, len(fichas.historial(animal_id)), hoy_en_colombia())
+    except (AnimalYaEgreso, RequisitosIncompletos) as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     publicacion = Publicacion(animal_id=animal_id, nombre=animal.nombre,
                               especie=animal.especie.value, **datos.model_dump())
     if not ctx.repositorio_adopciones.publicar(publicacion):

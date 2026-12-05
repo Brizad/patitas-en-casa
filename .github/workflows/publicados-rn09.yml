@@ -1,0 +1,26 @@
+name: Publicados sin RN-09
+
+# #558: cuenta (sin nombres ni datos personales) los animales publicados en adopción de la base
+# de producción que no cumplen los requisitos de salud de RN-09. Solo lee; no despublica nada.
+# Se corre a mano después de desplegar la migración 0045: Actions → «Publicados sin RN-09».
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Contar publicados que no cumplen RN-09
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+        run: python -m scripts.operacion.publicados_sin_rn09

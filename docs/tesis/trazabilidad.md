@@ -103,6 +103,12 @@ en `avance.md` (sección «Lo que falta del ERS»).
    `NEON_DATABASE_URL` y `RESPALDO_CLAVE` y el flujo diario está en verde. Falta cronometrar
    una restauración completa para el RTO de 4 h (guía en `docs/aprende/respaldo.md`).
 
+## Reglas de negocio agregadas después de la v1.3.0
+
+| ID | Qué pide (resumido) | Estado | Código | Prueba | PR |
+|----|---------------------|--------|--------|--------|----|
+| RN-09 | Publicar en adopción solo con ficha clínica completa, vacunación al día, concepto veterinario «apto» y esterilización realizada o programada (ERS v5.0) | **Implementada** (#558): la regla vive en el dominio y la API responde 409 con lo que falta. «Ficha completa» = estado de salud escrito y al menos una nota del veterinario. Una esterilización programada vale si la fecha es hoy o futura. Solo el veterinario cambia el concepto (con quién y cuándo) y la esterilización programada (migración `0045`), y queda en la bitácora con el valor anterior y el nuevo. Los animales publicados antes de la regla no se despublican solos | `app/adopciones/requisitos.py`, `ServicioFichas.actualizar_salud`, `PUT /refugio/animales/{id}/requisitos-salud`, `GET …/requisitos-adopcion` | `test_requisitos_adopcion.py`, `test_requisitos_adopcion_api.py`, `test_cupos_contrato.py`, `test_publicados_sin_rn09.py`, e2e `requisitos-adopcion.spec.mjs` | #558 |
+
 ## Entregables de las tareas de cierre (después de la v1.1.0)
 
 No son requisitos nuevos del ERS: mejoran la presentación y la operación de los que ya están.

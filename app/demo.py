@@ -12,7 +12,9 @@ Qué deja listo para el guion de la demostración (docs/aprende/guion-demo.md):
 - Una cuenta por rol: administrador, veterinario, coordinador, rescatista, adoptante y Alcaldía.
 - Reportes en varias comunas de Cúcuta: unos en la cola, uno crítico confirmado esperando
   rescatista (oferta) y uno ya rescatado.
-- Animales en el refugio con historial clínico, y tres publicados para adopción.
+- Animales en el refugio con historial clínico, y tres publicados para adopción que cumplen
+  RN-09 (#558): vacunados, esterilizados y con el concepto «apto» de la veterinaria de demo.
+  Michi (en tratamiento, sin esterilizar ni concepto) sirve para ver qué falta.
 """
 from __future__ import annotations
 
@@ -117,9 +119,33 @@ def es_dominio_demo(direccion: str) -> bool:
     return dominio == DOMINIO or dominio.endswith(f".{DOMINIO}")
 
 
+def completar_requisitos_demo(d: Dependencias) -> int:
+    """#558: en una base donde la demo ya estaba cargada (antes de RN-09), sus animales publicados
+    reciben el concepto «apto» de la veterinaria de demo. Solo los de la demo (los que tienen su
+    nota «Ingreso de …») y solo si aún no tienen concepto. Devuelve cuántos completó."""
+    vet = d.usuarios.buscar_por_correo(correo("veterinaria"))
+    if vet is None:
+        return 0
+    publicados = {p.animal_id for p in d.adopciones.disponibles()}
+    fichas, completados = ServicioFichas(d.cupos), 0
+    for animal in d.cupos.animales():
+        if (animal.id not in publicados or animal.concepto_apto is not None
+                or not any(n.autor == vet.correo and n.texto.startswith("Ingreso de")
+                           for n in d.cupos.historial(animal.id))):
+            continue
+        fichas.actualizar_salud(animal.id, vet, vacunado=animal.vacunado,
+                                esterilizado=animal.esterilizado,
+                                esterilizacion_programada=animal.esterilizacion_programada,
+                                concepto_apto=True)
+        completados += 1
+    return completados
+
+
 def cargar_demo(d: Dependencias, contrasena: str) -> bool:
     """Carga los datos si aún no existen. True si los cargó."""
     if d.usuarios.buscar_por_correo(correo("veterinaria")) is not None:
+        if completar_requisitos_demo(d):
+            logger.info("Datos de demostración: animales publicados completados para RN-09.")
         return False
     servicio = ServicioUsuarios(d.usuarios)
     cuentas = {u: servicio.registrar(correo(u), nombre, rol, contrasena)
@@ -151,7 +177,9 @@ def cargar_demo(d: Dependencias, contrasena: str) -> bool:
         cupos.registrar_ingreso(animal)
         fichas.agregar_nota(animal.id, vet, TipoNota.OBSERVACION,
                             f"Ingreso de {nombre}: {salud.lower()}")
-        if publicacion:
+        if publicacion:  # RN-09 (#558): el concepto «apto» antes de publicar
+            fichas.actualizar_salud(animal.id, vet, vacunado=True, esterilizado=True,
+                                    esterilizacion_programada=None, concepto_apto=True)
             d.adopciones.publicar(Publicacion(animal.id, *publicacion, nombre=nombre,
                                               especie=especie.value))
     d.adopciones.guardar_perfil(PerfilAdoptante(

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 
@@ -148,6 +148,12 @@ class Animal:
     ingresado_en: datetime | None = None
     egresado_en: datetime | None = None  # RF-26: None mientras sigue en el refugio
     motivo_egreso: MotivoEgreso | None = None
+    # RN-09 (#558): solo el veterinario. Concepto True = apto, False = no apto, None = sin
+    # concepto; quién y cuándo lo dio. La esterilización puede estar programada (fecha).
+    esterilizacion_programada: date | None = None
+    concepto_apto: bool | None = None
+    concepto_por: str | None = None
+    concepto_en: datetime | None = None
 
 
 class MotivoEgreso(StrEnum):

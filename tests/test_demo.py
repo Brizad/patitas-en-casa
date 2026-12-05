@@ -80,3 +80,29 @@ def test_carga_en_postgresql_como_en_render(bd_limpia):
     app_postgres()  # un reinicio de Render no duplica nada
     assert len(c.get("/adopciones/animales").json()) == 3
     assert len(c.get("/cola", headers=h(c, "veterinaria")).json()) == 4
+
+
+def test_los_publicados_de_la_demo_cumplen_rn09_y_michi_no():
+    """#558: Canela, Toby y Luna cumplen los requisitos de salud; Michi muestra qué falta."""
+    c = cliente(contrasena_demo=CLAVE_DEMO)
+    coord = h(c, "coordinador")
+    estado = {a["nombre"]: c.get(f"/refugio/animales/{a['id']}/requisitos-adopcion",
+                                 headers=coord).json()["puede_publicar"]
+              for a in c.get("/refugio/animales", headers=coord).json()}
+    assert estado == {"Canela": True, "Toby": True, "Luna": True, "Michi": False}
+
+
+def test_una_demo_cargada_antes_de_rn09_se_completa_al_arrancar():
+    """#558: en producción la demo ya existía: al arrancar, sus publicados reciben el concepto."""
+    from dataclasses import replace
+
+    from app.demo import Dependencias, cargar_demo, completar_requisitos_demo
+    c = cliente(contrasena_demo=CLAVE_DEMO)
+    d = Dependencias(c.app.state.usuarios, *c.app.state.demo_servicios)
+    for animal in d.cupos.animales():  # como antes de RN-09: sin concepto
+        d.cupos.actualizar_salud(replace(animal, concepto_apto=None, concepto_por=None,
+                                         concepto_en=None))
+    assert cargar_demo(d, CLAVE_DEMO) is False
+    conceptos = {a.nombre: a.concepto_apto for a in d.cupos.animales()}
+    assert conceptos == {"Canela": True, "Toby": True, "Luna": True, "Michi": None}
+    assert completar_requisitos_demo(d) == 0  # ya no hay nada que completar

@@ -15,6 +15,7 @@ from app.reportes.repositorio import RepositorioEnMemoria
 from app.seguridad.tokens import EmisorTokens
 from app.usuarios.repositorio import RepositorioUsuariosEnMemoria
 from app.usuarios.servicio import ServicioUsuarios
+from tests.ayuda_adopcion import dejar_apto
 
 CLAVE = "clave-de-prueba-larga"  # falsa
 DATOS = {"descripcion": "Gata tranquila y cariñosa, le gusta dormir al sol",
@@ -42,8 +43,10 @@ def sesion(c, correo="coord@patitas.co"):
 def ingresar(c, h, nombre="Canela"):
     c.post("/refugio/ingresos", json={"nombre": nombre, "especie": "gato",
                                       "estado_salud": "sana"}, headers=h)
-    return next(a["id"] for a in c.get("/refugio/animales", headers=h).json()
-                if a["nombre"] == nombre)
+    animal_id = next(a["id"] for a in c.get("/refugio/animales", headers=h).json()
+                     if a["nombre"] == nombre)
+    dejar_apto(c, animal_id)  # RN-09 (#558): listo para publicarse
+    return animal_id
 
 
 def test_publicar_y_aparecer_en_el_catalogo_publico(c):

@@ -12,6 +12,7 @@ from app.reportes.repositorio import RepositorioEnMemoria
 from app.seguridad.tokens import EmisorTokens
 from app.usuarios.repositorio import RepositorioUsuariosEnMemoria
 from app.usuarios.servicio import ServicioUsuarios
+from tests.ayuda_adopcion import dejar_apto
 
 CLAVE = "clave-de-prueba-larga"  # falsa
 PERFIL = {"vivienda": "casa", "tiene_patio": True, "hay_ninos": False,
@@ -43,6 +44,7 @@ def refugio_con_canela():
     coord = h(cliente, "coord@patitas.co")
     cliente.post("/refugio/ingresos", json={"nombre": "Canela", "especie": "gato",
                                             "estado_salud": "sana"}, headers=coord)
+    dejar_apto(cliente, 1)  # RN-09 (#558)
     cliente.post("/refugio/animales/1/publicacion", json=PUBLICACION, headers=coord)
     for correo in ("lau@correo.co", "sin@correo.co"):
         cliente.post("/adoptantes", json={"correo": correo, "nombre": "Laura",

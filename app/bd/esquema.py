@@ -6,6 +6,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
+    Date,
     DateTime,
     Double,
     ForeignKey,
@@ -130,11 +131,18 @@ animales = Table(
     # RF-26 (#75): fecha y motivo del egreso, juntos o ninguno.
     Column("egresado_en", DateTime(timezone=True)),
     Column("motivo_egreso", String(15)),
+    # RN-09 (#558, migración 0045): requisitos de salud para la adopción, solo del veterinario.
+    Column("esterilizacion_programada", Date),
+    Column("concepto_apto", Boolean),
+    Column("concepto_por", Text),
+    Column("concepto_en", DateTime(timezone=True)),
     CheckConstraint(f"especie IN ({_valores(Especie)})", name="ck_animales_especie"),
     CheckConstraint(f"motivo_egreso IN ({_valores(MotivoEgreso)})",
                     name="ck_animales_motivo_egreso"),
     CheckConstraint("(egresado_en IS NULL) = (motivo_egreso IS NULL)",
                     name="ck_animales_egreso_completo"),
+    CheckConstraint("(concepto_apto IS NULL) = (concepto_en IS NULL)",
+                    name="ck_animales_concepto_completo"),
 )
 
 # RF-24 (#75): historial clínico; las notas solo se insertan.

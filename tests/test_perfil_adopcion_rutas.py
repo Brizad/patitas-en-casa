@@ -9,6 +9,7 @@ from app.reportes.repositorio import RepositorioEnMemoria
 from app.seguridad.tokens import EmisorTokens
 from app.usuarios.repositorio import RepositorioUsuariosEnMemoria
 from app.usuarios.servicio import ServicioUsuarios
+from tests.ayuda_adopcion import dejar_apto
 from tests.test_decision_adopcion import CLAVE, PERFIL, PUBLICACION, en_memoria, en_postgres, h
 
 COORD, VET = "coord@patitas.co", "vet@patitas.co"
@@ -34,6 +35,7 @@ def publicar(c, nombre="Toby", **ficha):
                                       "estado_salud": "sano"}, headers=coord)
     animal_id = next(a["id"] for a in c.get("/refugio/animales", headers=coord).json()
                      if a["nombre"] == nombre)
+    dejar_apto(c, animal_id)  # RN-09 (#558)
     c.post(f"/refugio/animales/{animal_id}/publicacion", json={**PUBLICACION, **ficha},
            headers=coord)
     return animal_id

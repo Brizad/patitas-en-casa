@@ -95,6 +95,11 @@ veterinarios y control de cupos del refugio.
   (`fotos_evidencia`) solo se sirven con sesión a veterinario, coordinador o el rescatista del
   caso; el ciudadano nunca ve fotos ni nota. La simulación solo mueve el punto: desde «En el
   sitio» se usa el mismo código que el rescate real.
+- **RN-09 (#558, ERS v5.0)**: publicar en adopción exige seguir en el refugio, ficha completa (estado
+  de salud y una nota del veterinario), vacunación al día, esterilización hecha o programada (hoy o
+  después) y concepto «apto» del veterinario (`app/adopciones/requisitos.py`, 409 con lo que falta).
+  Solo el veterinario cambia el concepto y la esterilización programada (`requisitos-salud`). Los
+  publicados de antes no se despublican solos.
 - **Orden de las bandejas (#496)**: una sola regla en `app/reportes/orden.py` (nivel y luego el
   más antiguo; más de 72 h sin avanzar → «Atrasados»). Archivar un atrasado es un descarte con
   motivo `archivado`.

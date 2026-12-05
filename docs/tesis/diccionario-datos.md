@@ -174,8 +174,12 @@ Restricciones e índices: `ck_analisis_video_estado`: `estado IN ('pendiente', '
 | `ingresado_en` | TIMESTAMP WITH TIME ZONE | no | — | `now()` | — |
 | `egresado_en` | TIMESTAMP WITH TIME ZONE | sí | — | — | — |
 | `motivo_egreso` | VARCHAR(15) | sí | — | — | — |
+| `esterilizacion_programada` | DATE | sí | — | — | — |
+| `concepto_apto` | BOOLEAN | sí | — | — | — |
+| `concepto_por` | TEXT | sí | — | — | — |
+| `concepto_en` | TIMESTAMP WITH TIME ZONE | sí | — | — | — |
 
-Restricciones e índices: `ck_animales_egreso_completo`: `(egresado_en IS NULL) = (motivo_egreso IS NULL)`; `ck_animales_especie`: `especie IN ('perro', 'gato')`; `ck_animales_motivo_egreso`: `motivo_egreso IN ('adopcion', 'traslado', 'fallecimiento', 'devuelto')`.
+Restricciones e índices: `ck_animales_concepto_completo`: `(concepto_apto IS NULL) = (concepto_en IS NULL)`; `ck_animales_egreso_completo`: `(egresado_en IS NULL) = (motivo_egreso IS NULL)`; `ck_animales_especie`: `especie IN ('perro', 'gato')`; `ck_animales_motivo_egreso`: `motivo_egreso IN ('adopcion', 'traslado', 'fallecimiento', 'devuelto')`.
 
 ## `avisos`
 

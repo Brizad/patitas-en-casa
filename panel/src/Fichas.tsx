@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  FichaAnimal, MOTIVOS_EGRESO, MotivoEgreso, TIPOS_NOTA, TipoNota, agregarNota, animales,
-  egresar, ficha,
+  Concepto, FichaAnimal, MOTIVOS_EGRESO, MotivoEgreso, SaludAdopcion as Salud, TIPOS_NOTA, TipoNota, agregarNota,
+  animales, cuerpoSalud, egresar, ficha, guardarSaludAdopcion,
 } from "./apiRefugio";
 import { textoError } from "./mensajes";
 import PerfilAdopcion from "./PerfilAdopcion";
@@ -103,6 +103,9 @@ function Ficha({ token, rol, animal, alCambiar }: {
             onChange={(e) => setTexto(e.target.value)} /></label>
           <button className="principal">Agregar al historial</button>
         </form>)}
+      {!animal.egresado_en && <SaludParaAdopcion key={animal.id} rol={rol} animal={animal}
+        alGuardar={(salud) => hacer(() => guardarSaludAdopcion(token, animal.id, cuerpoSalud(salud)),
+          "Salud y concepto guardados.", false)} />}
       {!animal.egresado_en && <PerfilAdopcion token={token} rol={rol} animalId={animal.id} />}
       {rol === "coordinador" && !animal.egresado_en && (
         <form onSubmit={(e) => {
@@ -117,5 +120,38 @@ function Ficha({ token, rol, animal, alCambiar }: {
           <button>Registrar egreso</button>
         </form>)}
     </section>
+  );
+}
+
+const NOMBRE_CONCEPTO: Record<Concepto, string> = { apto: "Apto", no_apto: "No apto" };
+
+/** RN-09 (#558): vacunas, esterilización (o su fecha) y el concepto del veterinario para la adopción.
+ *  Solo el veterinario los cambia; los demás ven el concepto con quién y cuándo lo dio. */
+function SaludParaAdopcion({ rol, animal, alGuardar }: {
+  rol: string; animal: FichaAnimal; alGuardar: (salud: Salud) => void;
+}) {
+  const [s, setS] = useState<Salud>({ vacunado: animal.vacunado, esterilizado: animal.esterilizado,
+    esterilizacion_programada: animal.esterilizacion_programada, concepto: animal.concepto });
+  const quien = animal.concepto && animal.concepto_en
+    ? `${NOMBRE_CONCEPTO[animal.concepto]} · ${animal.concepto_por ?? ""} · ${new Date(animal.concepto_en).toLocaleString()}`
+    : "Sin concepto todavía";
+  if (rol !== "veterinario") return <p><b>Concepto para adopción:</b> {quien}</p>;
+  return (
+    <form className="salud-adopcion" onSubmit={(e) => { e.preventDefault(); alGuardar(s); }}>
+      <h4>Para la adopción</h4>
+      <label className="en-linea"><input type="checkbox" checked={s.vacunado}
+        onChange={(e) => setS({ ...s, vacunado: e.target.checked })} /> Vacunación al día</label>
+      <label className="en-linea"><input type="checkbox" checked={s.esterilizado}
+        onChange={(e) => setS({ ...s, esterilizado: e.target.checked })} /> Esterilizado</label>
+      {!s.esterilizado && (
+        <label>Esterilización programada para<input type="date" value={s.esterilizacion_programada ?? ""}
+          onChange={(e) => setS({ ...s, esterilizacion_programada: e.target.value || null })} /></label>)}
+      <label>Concepto del veterinario<select value={s.concepto ?? ""}
+        onChange={(e) => setS({ ...s, concepto: (e.target.value || null) as Concepto | null })}>
+        <option value="">Sin concepto</option><option value="apto">Apto para adopción</option>
+        <option value="no_apto">No apto</option></select></label>
+      <p className="ds-suave">Actual: {quien}</p>
+      <button className="principal">Guardar salud y concepto</button>
+    </form>
   );
 }

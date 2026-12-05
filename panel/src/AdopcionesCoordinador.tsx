@@ -5,7 +5,7 @@ import {
   propuestaJornada, publicar, registrarDevolucion, registrarSeguimiento, subirFoto, resumenPerfil, seguimientosRefugio, solicitudesRefugio,
 } from "./apiAdopcionCoordinador";
 import { AnimalPublicado, catalogo } from "./apiAdopcion";
-import { FichaAnimal, animales } from "./apiRefugio";
+import { FichaAnimal, RequisitosAdopcion, animales, motivoSinPublicar, requisitosAdopcion } from "./apiRefugio";
 import { faltaJustificacion, textoError } from "./mensajes";
 
 const VACIA: NuevaPublicacion = { descripcion: "", tamano: "mediano", energia: "media",
@@ -58,7 +58,7 @@ export default function AdopcionesCoordinador({ token }: { token: string }) {
   return (
     <section className="pagina">
       {mensaje && <p className="ds-msg ds-msg--ok" role="status">{mensaje}</p>}
-      <Publicar presentes={presentes} publicados={publicados} alPublicar={(id, p, editar) =>
+      <Publicar token={token} presentes={presentes} publicados={publicados} alPublicar={(id, p, editar) =>
         hacer(() => (editar ? editarPublicacion(token, id, p) : publicar(token, id, p)),
           editar ? "Publicación actualizada." : "Animal publicado en el catálogo.")} />
       <Foto presentes={presentes} alSubir={(id, archivo) =>
@@ -183,13 +183,24 @@ function NotaSeguimiento({ alGuardar }: { alGuardar: (nota: string) => void }) {
   );
 }
 
-function Publicar({ presentes, publicados, alPublicar }: {
-  presentes: FichaAnimal[]; publicados: AnimalPublicado[];
+function Publicar({ token, presentes, publicados, alPublicar }: {
+  token: string; presentes: FichaAnimal[]; publicados: AnimalPublicado[];
   alPublicar: (id: number, p: NuevaPublicacion, editar: boolean) => void;
 }) {
   const [id, setId] = useState<number | "">("");
   const [p, setP] = useState(VACIA);
   const ya = publicados.find((a) => a.animal_id === id);
+  // RN-09 (#558): antes de publicar, qué requisitos de salud se cumplen (✓) y cuáles faltan (✗).
+  const [requisitos, setRequisitos] = useState<RequisitosAdopcion | null>(null);
+  useEffect(() => {
+    setRequisitos(null);
+    if (id === "" || ya) return;
+    let vigente = true;
+    requisitosAdopcion(token, id).then((r) => { if (vigente) setRequisitos(r); }).catch(() => {});
+    return () => { vigente = false; };
+  }, [token, id, ya]);
+  const motivo = requisitos ? motivoSinPublicar(requisitos) : "";
+  const bloqueado = !ya && (id === "" || !requisitos || !requisitos.puede_publicar);
   const elegir = (nuevo: number | "") => {
     setId(nuevo);
     const publicado = publicados.find((a) => a.animal_id === nuevo);
@@ -248,7 +259,20 @@ function Publicar({ presentes, publicados, alPublicar }: {
         {peso("peso_kg", "Peso hoy (kg)")}
         {peso("peso_adulto_kg", "Peso de adulto, aproximado (kg)")}
       </fieldset>
-      <p><button className="principal">{ya ? "Guardar cambios" : "Publicar"}</button></p>
+      {requisitos && (
+        <div className="ancho requisitos-adopcion">
+          <h3>Requisitos de salud para publicar</h3>
+          <ul aria-label="Requisitos de salud para publicar">
+            {requisitos.requisitos.map((r) => (
+              <li key={r.clave} className={r.cumple ? "cumple" : "falta"}>
+                <span aria-hidden="true">{r.cumple ? "✓" : "✗"}</span> {r.nombre}
+                <span className="visualmente-oculto">{r.cumple ? ": cumple" : ": falta"}</span></li>))}
+          </ul>
+          {motivo && <p id="motivo-publicar" className="ds-msg ds-msg--aviso">{motivo} Lo completa el
+            veterinario en la ficha del animal.</p>}
+        </div>)}
+      <p><button className="principal" disabled={bloqueado}
+        aria-describedby={motivo ? "motivo-publicar" : undefined}>{ya ? "Guardar cambios" : "Publicar"}</button></p>
     </form>
   );
 }
