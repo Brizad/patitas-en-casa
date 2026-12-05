@@ -33,9 +33,13 @@ test("con el token vencido, la siguiente carga vuelve a la entrada con el mensaj
     if (cabeceras.authorization) cabeceras.authorization = `Bearer ${tokenVencido()}`;
     return ruta.continue({ headers: cabeceras });
   });
-  await page.getByRole("button", { name: "Actualizar" }).click();
-
-  await expect(page.getByRole("heading", { name: /Hola de nuevo/ })).toBeVisible();
+  // Pide otra carga. Si una carga en curso (la primera o la automática) ya recibió el 401, la
+  // sesión pudo cerrarse antes: por eso no se espera al botón y se reintenta hasta ver la entrada.
+  await expect(async () => {
+    await page.evaluate(() => [...document.querySelectorAll("button")]
+      .find((b) => b.textContent.includes("Actualizar") && !b.disabled)?.click());
+    await expect(page.getByRole("heading", { name: /Hola de nuevo/ })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
   await expect(page.getByRole("status").filter({ hasText: MENSAJE })).toBeVisible();
   await expect(page.getByText("Correo o contraseña incorrectos.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Salir" })).toHaveCount(0);
