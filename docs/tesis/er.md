@@ -114,6 +114,10 @@ erDiagram
     timestamp_with_time_zone ingresado_en
     timestamp_with_time_zone egresado_en
     varchar motivo_egreso
+    date esterilizacion_programada
+    boolean concepto_apto
+    text concepto_por
+    timestamp_with_time_zone concepto_en
   }
   avisos {
     integer id PK
