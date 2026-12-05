@@ -10,6 +10,8 @@ const LUNA = { animal_id: 1, nombre: "Luna", especie: "perro", descripcion: "Per
 async function simular(page) {
   const estado = { perfil: null, recomendacionesSinSeguimiento: 0 };
   await page.route("**/auth/token", (r) => r.fulfill({ json: { access_token: "x", token_type: "bearer" } }));
+  // #557: el token «x» es falso; sin esto, el 401 real de /demo/roles cerraría la sesión.
+  await page.route("**/demo/roles", (r) => r.fulfill({ status: 404, json: { detail: "No encontrado" } }));
   await page.route("**/auth/yo", (r) => r.fulfill({ json: { correo: "a@correo.co", nombre: "Ana", rol: "adoptante" } }));
   await page.route("**/adoptantes/yo/perfil", async (r) => {
     if (r.request().method() === "PUT") {

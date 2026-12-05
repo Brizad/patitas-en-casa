@@ -40,6 +40,8 @@ REPORTES_POR_HORA = 3
 VENTANA_REPORTES_POR_HORA_MINUTOS = 60
 # #545: cambios de rol del modo demostración por IP en la ventana de intentos (15 min).
 CAMBIOS_DEMO_POR_IP = 30
+# #557: «Seguir conectado» por cuenta en la ventana de intentos (15 min); lo normal: 1 cada 28.
+RENOVACIONES_POR_CUENTA = 6
 
 # Auditoría A-01 (#235): topes del reporte público (los mismos de la PWA) y de cualquier
 # cuerpo JSON o de formulario. Las subidas de video y fotos tienen sus propios límites.

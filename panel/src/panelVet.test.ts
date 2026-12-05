@@ -95,7 +95,7 @@ describe("panel del veterinario más claro (#546)", () => {
     expect(estadoTarjeta(0, true)).toBe("calma");
     expect(estadoTarjeta(4, false)).toBe("normal"); // por revisar: no es una alarma
     expect(estadoTarjeta(0, false)).toBe("calma");
-    expect(estadoTarjeta(null, false)).toBe("normal"); // sin dato, «—», sin juzgar
+    expect(estadoTarjeta(null, false)).toBe("calma"); // #557: sin dato, tenue, nunca resaltada
   });
 
   it("una semana sin revisiones muestra el mensaje amable, no barras en cero", () => {

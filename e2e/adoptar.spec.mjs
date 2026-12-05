@@ -18,6 +18,8 @@ const CATALOGO = [
 
 async function entrar(page, { conEncuesta }) {
   await page.route("**/auth/token", (r) => r.fulfill({ json: { access_token: "x", token_type: "bearer" } }));
+  // #557: el token «x» es falso; sin esto, el 401 real de /demo/roles cerraría la sesión.
+  await page.route("**/demo/roles", (r) => r.fulfill({ status: 404, json: { detail: "No encontrado" } }));
   await page.route("**/auth/yo", (r) => r.fulfill({ json: { correo: "a@correo.co", nombre: "Ana", rol: "adoptante" } }));
   await page.route("**/adoptantes/yo/perfil", (r) => (conEncuesta
     ? r.fulfill({ json: { vivienda: "casa", tiene_patio: true, hay_ninos: false, otros_animales: false,

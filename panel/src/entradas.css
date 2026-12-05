@@ -97,3 +97,13 @@
 @media (prefers-reduced-motion: reduce) {
   .ds .nav-entrada :is(.nav-marca, .nav-ir), .ds .entrada-personal button.ep-entrar { transition: none; }
 }
+
+/* #557: «Tu sesión está por cerrarse», discreto, abajo y encima de todo (también del adoptante). */
+.aviso-sesion { position: fixed; left: 50%; bottom: 16px; z-index: 1000; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100% - 24px);
+  padding: 10px 12px 10px 16px; background: #2B2340; color: #FFF8EE; border-radius: 16px;
+  box-shadow: 0 6px 18px #2b234055; font: 700 14px/1.3 "Nunito Variable", system-ui, sans-serif; }
+.aviso-sesion p { margin: 0; }
+.aviso-sesion button { min-height: 40px; padding: 0 14px; border: 2px solid #2B2340; border-radius: 12px;
+  background: #FFD23F; color: #2B2340; font: inherit; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.aviso-sesion button:focus-visible { outline: 3px solid #FFF8EE; outline-offset: 2px; }

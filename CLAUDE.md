@@ -134,6 +134,9 @@ en `crear_app()`, y obtienen el token con `POST /auth/token` (ver `sesion()` en
   las demás); entregan la sesión normal de la cuenta de demo de ese rol
   (`app/usuarios/cambio_de_rol.py`). Solo `app/demo.py` crea cuentas del dominio
   `demo.patitas.co`: `POST /adoptantes` y `POST /admin/usuarios` responden 422.
+- #557: `POST /auth/renovar` exige un token aún vigente y la cuenta activa (nunca renueva uno
+  vencido), entrega uno con la misma duración y tiene límite por cuenta (`clave_renovacion`). En el
+  panel, un 401 con sesión abierta vuelve a la entrada (`SesionCerrada` en `panel/src/api.ts`).
 - `POST /refugio/ingresos` es solo del coordinador (`dependencies=[coordinacion]`, 403 para el
   veterinario; pantalla P-06 del prototipo). `GET /cola` y `GET /refugio/ocupacion` usan `personal`.
 - #508: `PUT /refugio/animales/{id}/perfil-adopcion` (coordinador o veterinario) y `PUT /refugio/animales/{id}/salud-adopcion` (solo veterinario, 403 para el coordinador).

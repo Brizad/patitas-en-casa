@@ -1,7 +1,7 @@
 // Fotos de evidencia (#504). Antes de subir, el navegador las reduce a 1280 px como máximo y las
 // vuelve a codificar como JPEG de ~200 KB con un canvas. Así pesan poco y, como el canvas solo
 // copia los píxeles, se pierden los metadatos EXIF (incluido el GPS del teléfono).
-import { ErrorApi, conAvisoDeEspera, mensajeDeError } from "./api";
+import { ErrorApi, conAvisoDeEspera, mensajeDeError, sesionCerrada } from "./api";
 
 export const LADO_MAXIMO = 1280;
 export const PESO_OBJETIVO = 200 * 1024;
@@ -40,6 +40,7 @@ export async function prepararFoto(archivo: Blob): Promise<Blob> {
  *  blob local (la CSP admite blob: solo para imágenes del propio navegador). */
 export async function fotoConSesion(token: string, url: string): Promise<string> {
   const respuesta = await conAvisoDeEspera(fetch(url, { headers: { Authorization: `Bearer ${token}` } }));
+  if (respuesta.status === 401) throw sesionCerrada(); // #557
   if (!respuesta.ok) throw new ErrorApi(respuesta.status, mensajeDeError(respuesta.status, null));
   return URL.createObjectURL(await respuesta.blob());
 }

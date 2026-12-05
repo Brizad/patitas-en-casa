@@ -1,8 +1,9 @@
 // Textos que ve el personal. Funciones puras: se prueban sin navegador (mensajes.test.ts).
-import { Aviso, ErrorApi, Prioridad, RespuestaConfirmacion } from "./api";
+import { Aviso, ErrorApi, Prioridad, RespuestaConfirmacion, SesionCerrada } from "./api";
 
 export function textoError(error: unknown): string {
   if (!(error instanceof ErrorApi)) return "No hay conexión con el servidor. Intenta de nuevo.";
+  if (error instanceof SesionCerrada) return error.detalle; // #557: no es «contraseña incorrecta»
   switch (error.estado) {
     case 401: return "Correo o contraseña incorrectos.";
     case 403: return "Tu rol no permite esta acción.";

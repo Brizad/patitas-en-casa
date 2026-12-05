@@ -92,10 +92,9 @@ export function textoMinutos(minutos: number | null): string {
 }
 
 /** #546: cómo se ve una tarjeta de arriba. «alerta» (amarilla, con «Revisar →») solo si hay algo que
- *  atender; en 0, «calma» (tenue); sin dato, normal. */
+ *  atender; en 0 o sin dato, «calma» (tenue): #557, nunca resaltada por no tener el dato. */
 export function estadoTarjeta(valor: number | null, atender: boolean): "alerta" | "calma" | "normal" {
-  if (valor === null) return "normal";
-  if (valor === 0) return "calma";
+  if (valor === null || valor === 0) return "calma";
   return atender ? "alerta" : "normal";
 }
 

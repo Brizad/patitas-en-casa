@@ -48,6 +48,29 @@ export class ErrorApi extends Error {
   }
 }
 
+/** #557: un 401 con la sesión ya abierta es que el token venció (o la cuenta se suspendió): no
+ *  es «contraseña incorrecta». El panel vuelve a la entrada de su puerta con este mensaje. */
+export const MENSAJE_SESION_CERRADA =
+  "Tu sesión se cerró por seguridad después de un rato sin uso. Vuelve a entrar.";
+
+export class SesionCerrada extends ErrorApi {
+  constructor() { super(401, MENSAJE_SESION_CERRADA); }
+}
+
+const alCerrar = new Set<() => void>();
+
+/** App.tsx oye aquí para borrar la sesión y volver a la entrada. Devuelve cómo dejar de oír. */
+export function alCerrarseLaSesion(oyente: () => void): () => void {
+  alCerrar.add(oyente);
+  return () => { alCerrar.delete(oyente); };
+}
+
+/** Avisa que la sesión se cerró (por un 401 o porque llegó la hora de vencer) y devuelve el error. */
+export function sesionCerrada(): SesionCerrada {
+  alCerrar.forEach((oyente) => oyente());
+  return new SesionCerrada();
+}
+
 /** Render gratis se duerme. Si una petición pasa de este tiempo, el panel muestra «El servidor
  *  está despertando» (Despertando.tsx) en vez de parecer colgado. */
 export const ESPERA_LENTA_MS = 4000;
@@ -82,6 +105,8 @@ export async function pedir<T>(ruta: string, opciones: RequestInit = {}, token?:
   const cabeceras = new Headers(opciones.headers);
   if (token) cabeceras.set("Authorization", `Bearer ${token}`);
   const respuesta = await conAvisoDeEspera(fetch(ruta, { ...opciones, headers: cabeceras }));
+  // Sin token, el 401 es del inicio de sesión («Correo o contraseña incorrectos.»).
+  if (respuesta.status === 401 && token) throw sesionCerrada();
   // Un cuerpo que no es JSON (vacío, o la página HTML de Render) no es lo mismo que un JSON
   // null: «sin rescate activo» responde null y debe llegar tal cual.
   const cuerpo: unknown = await respuesta.json().catch(() => SIN_JSON);
@@ -115,6 +140,11 @@ export async function iniciarSesion(correo: string, clave: string, portal: Porta
     body: formulario,
   });
   return datos.access_token;
+}
+
+/** #557: «Seguir conectado»: token nuevo con la misma duración (solo si el actual sigue vigente). */
+export async function renovarSesion(token: string): Promise<string> {
+  return (await pedir<{ access_token: string }>("/auth/renovar", { method: "POST" }, token)).access_token;
 }
 
 export const miCuenta = (token: string) => pedir<Cuenta>("/auth/yo", {}, token);
